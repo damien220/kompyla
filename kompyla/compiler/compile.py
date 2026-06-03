@@ -9,6 +9,7 @@ import yaml
 
 from ..llm.base import LLMProvider, Message
 from ..utils.json_utils import parse_llm_json
+from ..utils.prompt_utils import sanitize_external_content
 from ..schema.models import DomainSchema
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
@@ -168,7 +169,7 @@ def compile_document(
                 domain=schema.domain,
                 page_types=page_types,
                 source_path=source_rel,
-                content=content[:_MAX_SOURCE_CHARS],
+                content=sanitize_external_content(content[:_MAX_SOURCE_CHARS]),
             ),
         )],
         system=_SYSTEM,
@@ -182,8 +183,8 @@ def compile_document(
 
     if existing is not None:
         merge_prompt = _MERGE_TEMPLATE.format(
-            existing=existing["content"][:_MAX_SOURCE_CHARS],
-            new_content=content[:_MAX_SOURCE_CHARS],
+            existing=sanitize_external_content(existing["content"][:_MAX_SOURCE_CHARS]),
+            new_content=sanitize_external_content(content[:_MAX_SOURCE_CHARS]),
             page_types=page_types,
         )
         merge_response = llm.chat(

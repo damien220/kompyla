@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 
 from ..llm.base import LLMProvider, Message
 from ..utils.json_utils import parse_llm_json
+from ..utils.prompt_utils import sanitize_external_content
 from ..schema.models import DomainSchema
 
 if TYPE_CHECKING:
@@ -51,7 +53,7 @@ class RelevanceScorer:
             page_types=", ".join(pt.name for pt in schema.page_types),
             title=doc.title,
             url=doc.url,
-            excerpt=doc.content[:_MAX_PEEK_CHARS],
+            excerpt=sanitize_external_content(doc.content[:_MAX_PEEK_CHARS]),
         )
         try:
             response = self.llm.chat(

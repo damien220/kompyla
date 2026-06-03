@@ -26,12 +26,12 @@ class GeminiProvider(LLMProvider):
             role = "model" if m.role == "assistant" else "user"
             contents.append(types.Content(role=role, parts=[types.Part(text=m.content)]))
 
-        cfg_kwargs: dict = {}
+        cfg_kwargs: dict = {"max_output_tokens": 8192}
         if system:
             cfg_kwargs["system_instruction"] = system
         if json_mode:
             cfg_kwargs["response_mime_type"] = "application/json"
-        cfg = types.GenerateContentConfig(**cfg_kwargs) if cfg_kwargs else None
+        cfg = types.GenerateContentConfig(**cfg_kwargs)
         response = self._client.models.generate_content(
             model=self._model,
             contents=contents,

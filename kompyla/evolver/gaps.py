@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 from pathlib import Path
@@ -20,7 +21,10 @@ def detect_broken_link_gaps(layout: KBLayout, pages: list[sqlite3.Row]) -> list[
     existing = {p["title"].lower() for p in pages}
     missing: set[str] = set()
     for page in pages:
-        wpath = Path(page["wiki_path"])
+        try:
+            wpath = layout.validate_kb_path(Path(page["wiki_path"]))
+        except ValueError:
+            continue
         if wpath.exists():
             for m in _LINK_RE.finditer(wpath.read_text(encoding="utf-8")):
                 target = m.group(1).strip()

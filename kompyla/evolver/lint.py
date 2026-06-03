@@ -22,7 +22,10 @@ def find_broken_links(layout: KBLayout, pages: list[sqlite3.Row]) -> list[tuple[
     existing = {p["title"].lower() for p in pages}
     broken: list[tuple[str, str]] = []
     for page in pages:
-        wpath = Path(page["wiki_path"])
+        try:
+            wpath = layout.validate_kb_path(Path(page["wiki_path"]))
+        except ValueError:
+            continue
         if not wpath.exists():
             continue
         for link in _extract_links(wpath.read_text(encoding="utf-8")):
@@ -44,7 +47,10 @@ def find_orphan_pages(layout: KBLayout, pages: list[sqlite3.Row]) -> list[sqlite
     """Pages that no other page references via [[...]]."""
     referenced: set[str] = set()
     for page in pages:
-        wpath = Path(page["wiki_path"])
+        try:
+            wpath = layout.validate_kb_path(Path(page["wiki_path"]))
+        except ValueError:
+            continue
         if wpath.exists():
             for link in _extract_links(wpath.read_text(encoding="utf-8")):
                 referenced.add(link.lower())

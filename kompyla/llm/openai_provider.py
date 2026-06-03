@@ -30,6 +30,8 @@ class OpenAIProvider(LLMProvider):
         response = self._client.chat.completions.create(
             model=self._model,
             messages=msgs,
+            max_tokens=8192,
+            timeout=120.0,
             **kwargs,
         )
         return response.choices[0].message.content

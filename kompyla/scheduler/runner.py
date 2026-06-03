@@ -111,7 +111,12 @@ def _build_connectors(cfg: KompylaConfig) -> list:
     )
 
     available: dict = {
-        "web":     WebSearchConnector(api_key=cfg.retrieval.tavily_api_key),
+        "web": WebSearchConnector(
+            serper_api_key=cfg.retrieval.serper_api_key,
+            brave_api_key=cfg.retrieval.brave_api_key,
+            exa_api_key=cfg.retrieval.exa_api_key,
+            serpapi_api_key=cfg.retrieval.serpapi_api_key,
+        ),
         "arxiv":   ArxivConnector(),
         "github":  GitHubConnector(token=cfg.retrieval.github_token),
         "rss":     RSSConnector(feeds=cfg.retrieval.rss_feeds),

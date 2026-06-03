@@ -10,6 +10,7 @@ from pathlib import Path
 import yaml
 
 from ..llm.base import LLMProvider, Message
+from ..utils.prompt_utils import sanitize_external_content
 from ..schema.models import DomainSchema
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
@@ -126,10 +127,15 @@ def answer_question(
     selected = select_relevant_pages(question, pages)
     page_blocks: list[str] = []
     for p in selected:
-        wpath = Path(p["wiki_path"])
+        try:
+            wpath = layout.validate_kb_path(Path(p["wiki_path"]))
+        except ValueError:
+            continue
         if not wpath.exists():
             continue
-        text = _strip_frontmatter(wpath.read_text(encoding="utf-8"))
+        text = sanitize_external_content(
+            _strip_frontmatter(wpath.read_text(encoding="utf-8"))
+        )
         page_blocks.append(f"## [[{p['title']}]]\n\n{text[:_PER_PAGE_CHARS]}")
 
     prompt = _QA_TEMPLATE.format(
