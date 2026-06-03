@@ -67,7 +67,20 @@ def _parse_json(text: str) -> dict:
     return result
 
 
+def _sanitize_domain(domain: str) -> str:
+    """Clean the user-supplied domain before it is injected into the prompt.
+
+    Strips brace characters (which would corrupt the ``str.format`` template) and
+    collapses any whitespace/newlines to a single line. Raises on empty input.
+    """
+    cleaned = " ".join(domain.replace("{", "").replace("}", "").split())
+    if not cleaned:
+        raise ValueError("domain must be a non-empty string")
+    return cleaned
+
+
 def generate_schema(domain: str, llm: LLMProvider) -> DomainSchema:
+    domain = _sanitize_domain(domain)
     messages: list[Message] = [
         Message(role="user", content=_USER_TEMPLATE.format(domain=domain))
     ]

@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from kompyla.retriever.youtube import _extract_video_id, _transcript_to_markdown
@@ -20,11 +22,12 @@ def test_extract_video_id_invalid():
 
 
 def test_transcript_paragraph_grouping():
+    # youtube-transcript-api v1.x yields dataclass snippets with .start/.text
     segments = [
-        {"start": 0.0,  "text": "Hello"},
-        {"start": 5.0,  "text": "world"},
-        {"start": 65.0, "text": "Second"},
-        {"start": 70.0, "text": "paragraph"},
+        SimpleNamespace(start=0.0,  text="Hello"),
+        SimpleNamespace(start=5.0,  text="world"),
+        SimpleNamespace(start=65.0, text="Second"),
+        SimpleNamespace(start=70.0, text="paragraph"),
     ]
     md = _transcript_to_markdown("abc", "https://youtu.be/abc", segments)
     assert "Hello world" in md

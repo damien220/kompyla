@@ -4,7 +4,8 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from kompyla.query.qa import select_relevant_pages, _strip_frontmatter
+from kompyla.query.qa import select_relevant_pages
+from kompyla.utils.text_utils import strip_frontmatter
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 
@@ -46,10 +47,10 @@ def test_falls_back_when_no_match():
 
 def test_strip_frontmatter():
     raw = "---\ntitle: x\n---\n\n# Hello\nbody"
-    assert _strip_frontmatter(raw).strip().startswith("# Hello")
-    assert "title: x" not in _strip_frontmatter(raw)
+    assert strip_frontmatter(raw).strip().startswith("# Hello")
+    assert "title: x" not in strip_frontmatter(raw)
 
 
 def test_strip_frontmatter_no_fm():
     raw = "# No frontmatter here\nbody"
-    assert _strip_frontmatter(raw) == raw
+    assert strip_frontmatter(raw) == raw

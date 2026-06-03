@@ -8,6 +8,7 @@ import markdown as md_lib
 
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
+from ..utils.text_utils import strip_frontmatter
 
 _MD_EXTENSIONS = ["extra", "toc", "tables", "fenced_code"]
 
@@ -36,13 +37,6 @@ a:hover {{ text-decoration: underline; }}
 """
 
 
-def _strip_frontmatter(text: str) -> str:
-    if not text.startswith("---"):
-        return text
-    parts = text.split("---", 2)
-    return parts[2].lstrip() if len(parts) >= 3 else text
-
-
 def md_to_html(markdown_text: str) -> str:
     """Markdown body → HTML fragment (no <html>/<body> wrapper)."""
     return md_lib.markdown(markdown_text, extensions=_MD_EXTENSIONS)
@@ -51,7 +45,7 @@ def md_to_html(markdown_text: str) -> str:
 def render_page_html(wiki_path: Path) -> str:
     """Single wiki page → standalone HTML document."""
     raw = wiki_path.read_text(encoding="utf-8")
-    body_md = _strip_frontmatter(raw)
+    body_md = strip_frontmatter(raw)
     body_html = md_to_html(body_md)
     title = wiki_path.stem.replace("_", " ").title()
     return _PAGE_TEMPLATE.format(title=title, body=body_html)

@@ -7,8 +7,6 @@ import pytest
 from kompyla.utils.json_utils import parse_llm_json
 from kompyla.schema.generator import _parse_json
 from kompyla.compiler.compile import _parse_llm_json as compile_parse
-from kompyla.evolver.gaps import _parse_llm_json as gaps_parse
-from kompyla.filter.relevance import _parse_llm_json as relevance_parse
 from kompyla.synth.generator import _parse_pairs
 
 
@@ -146,38 +144,9 @@ class TestCompileParseJson:
 
 
 # ---------------------------------------------------------------------------
-# evolver/gaps._parse_llm_json
+# evolver/gaps and filter/relevance now call parse_llm_json directly (no wrapper),
+# so their JSON-repair behaviour is covered by the parse_llm_json suite above.
 # ---------------------------------------------------------------------------
-
-class TestGapsParseJson:
-    def test_valid_json(self):
-        result = gaps_parse('{"missing_topics": ["topic a", "topic b"]}')
-        assert result["missing_topics"] == ["topic a", "topic b"]
-
-    def test_all_llm_quirks(self):
-        _run_object_suite(gaps_parse)
-
-    def test_returns_empty_dict_on_empty_repair(self):
-        # repair_json on a bare string returns "" → our wrapper returns {}
-        result = gaps_parse("{}")
-        assert isinstance(result, dict)
-
-
-# ---------------------------------------------------------------------------
-# filter/relevance._parse_llm_json
-# ---------------------------------------------------------------------------
-
-class TestRelevanceParseJson:
-    def test_valid_json(self):
-        result = relevance_parse('{"score": 0.75, "reason": "relevant"}')
-        assert result["score"] == pytest.approx(0.75)
-
-    def test_all_llm_quirks(self):
-        _run_object_suite(relevance_parse)
-
-    def test_trailing_comma_score(self):
-        result = relevance_parse('{"score": 0.6, "reason": "ok",}')
-        assert result["score"] == pytest.approx(0.6)
 
 
 # ---------------------------------------------------------------------------

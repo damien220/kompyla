@@ -24,7 +24,8 @@ from kompyla.scheduler.schedule import (
     is_due,
     mark_ran,
 )
-from kompyla.synth.generator import _parse_pairs, _strip_frontmatter
+from kompyla.synth.generator import _parse_pairs
+from kompyla.utils.text_utils import strip_frontmatter
 
 
 # ---------------------------------------------------------------------------
@@ -250,7 +251,7 @@ def test_write_crossref_report_creates_file(kb_pair):
 # ---------------------------------------------------------------------------
 
 def test_strip_frontmatter_removes_yaml():
-    result = _strip_frontmatter("---\ntitle: Test\n---\n# Heading\n")
+    result = strip_frontmatter("---\ntitle: Test\n---\n# Heading\n")
     assert result.startswith("# Heading")
 
 

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from kompyla.llm.base import Message
 from kompyla.utils.json_utils import parse_llm_json
+from kompyla.utils.text_utils import strip_frontmatter
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 
@@ -26,13 +27,6 @@ Article title: {title}
 
 {body}
 """
-
-
-def _strip_frontmatter(text: str) -> str:
-    if not text.startswith("---"):
-        return text
-    parts = text.split("---", 2)
-    return parts[2].lstrip() if len(parts) >= 3 else text
 
 
 def generate_training_data(
@@ -54,7 +48,7 @@ def generate_training_data(
         wpath = Path(page["wiki_path"])
         if not wpath.exists():
             continue
-        body = _strip_frontmatter(wpath.read_text(encoding="utf-8")).strip()
+        body = strip_frontmatter(wpath.read_text(encoding="utf-8")).strip()
         if len(body) < 200:
             continue
 

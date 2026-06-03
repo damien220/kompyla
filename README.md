@@ -496,7 +496,7 @@ Retrieval connectors (web, GitHub, YouTube) still require internet access, but t
 
 ```bash
 pip install -e ".[dev]"
-pytest                   # 50 tests across all phases
+pytest                   # 70 tests across all phases
 pytest tests/test_phase5.py -v   # Phase 5 only
 ```
 

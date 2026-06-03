@@ -43,9 +43,9 @@ def _transcript_to_markdown(video_id: str, url: str, segments) -> str:
     paragraph: list[str] = []
     paragraph_start = 0.0
     for seg in segments:
-        # v1.x returns FetchedTranscriptSnippet dataclasses; v0.x returned dicts
-        start = seg.start if hasattr(seg, "start") else seg["start"]
-        text = seg.text if hasattr(seg, "text") else seg["text"]
+        # youtube-transcript-api v1.x (pinned >=0.6) returns dataclass snippets.
+        start = seg.start
+        text = seg.text
         if start - paragraph_start > 60 and paragraph:
             lines.append(" ".join(paragraph))
             lines.append("")

@@ -8,7 +8,12 @@ import re
 from datasketch import MinHash, MinHashLSH
 
 
-def _content_hash(text: str) -> str:
+def content_hash(text: str) -> str:
+    """SHA-256 of whitespace-normalized, lowercased content.
+
+    The single canonical implementation — `retriever/orchestrator.py` and the
+    UI/CLI import this rather than redefining it.
+    """
     normalized = re.sub(r"\s+", " ", text).strip().lower()
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
@@ -43,14 +48,14 @@ class Deduplicator:
             self._exact.add(content_hash)
 
     def is_duplicate(self, text: str, exact_hash: str | None = None) -> bool:
-        h = exact_hash or _content_hash(text)
+        h = exact_hash or content_hash(text)
         if h in self._exact:
             return True
         m = _minhash(text, num_perm=self._num_perm)
         return bool(self._lsh.query(m))
 
     def add(self, text: str, exact_hash: str | None = None) -> None:
-        h = exact_hash or _content_hash(text)
+        h = exact_hash or content_hash(text)
         self._exact.add(h)
         self._counter += 1
         try:

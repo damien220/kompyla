@@ -7,13 +7,7 @@ from pathlib import Path
 
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
-
-
-def _strip_frontmatter(text: str) -> str:
-    if not text.startswith("---"):
-        return text
-    parts = text.split("---", 2)
-    return parts[2].lstrip() if len(parts) >= 3 else text
+from ..utils.text_utils import strip_frontmatter
 
 
 def bundle_kb_markdown(layout: KBLayout, index: MetaIndex) -> str:
@@ -35,7 +29,7 @@ def bundle_kb_markdown(layout: KBLayout, index: MetaIndex) -> str:
         wpath = Path(p["wiki_path"])
         if not wpath.exists():
             continue
-        body = _strip_frontmatter(wpath.read_text(encoding="utf-8"))
+        body = strip_frontmatter(wpath.read_text(encoding="utf-8"))
         slug = wpath.stem
         parts.append(f"\n<a id='{slug}'></a>\n")
         parts.append(body.rstrip())

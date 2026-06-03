@@ -1,11 +1,52 @@
 from __future__ import annotations
 
 import os
+import stat
+import warnings
 from pathlib import Path
 
 import yaml
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
+
+_env_loaded = False
+
+
+def load_env_once() -> None:
+    """Load the project's `.env` into the process environment exactly once.
+
+    Call this at each process entry point (CLI, Streamlit UI). Afterwards every
+    module reads only `os.environ`; the `.env` file is touched here and nowhere
+    else in the codebase. Security choices:
+
+    - Explicit `cwd/.env` path — python-dotenv's default walks parent directories
+      to the filesystem root, which can silently pick up a `.env` from an ancestor
+      (or attacker-controlled) directory. Pinning to the working directory removes
+      that ambiguity, and the per-call filesystem scan.
+    - `override=False` — real environment variables (Docker secrets, CI, the host
+      shell) always win over the file. `.env` is a local-dev convenience, never a
+      way to override injected production secrets.
+    - A group/other-readable `.env` holding API keys is flagged once so the
+      operator can tighten permissions (`chmod 600 .env`).
+    """
+    global _env_loaded
+    if _env_loaded:
+        return
+    _env_loaded = True
+
+    env_path = Path.cwd() / ".env"
+    if not env_path.exists():
+        return
+
+    if os.name == "posix" and env_path.stat().st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+        warnings.warn(
+            f"{env_path} is readable by group/other but contains secrets. "
+            "Restrict it with `chmod 600 .env`.",
+            UserWarning,
+            stacklevel=2,
+        )
+
+    load_dotenv(env_path, override=False)
 
 
 class LLMConfig(BaseModel):
@@ -42,9 +83,8 @@ class KompylaConfig(BaseModel):
 
     @classmethod
     def load(cls, path: Path | None = None) -> "KompylaConfig":
-        # Load .env from cwd (or parent dirs) so local runs behave like Docker Compose
-        load_dotenv(override=False)
-
+        # Reads only os.environ. `.env` is loaded once at process startup via
+        # load_env_once(); this method never touches the file itself.
         config_path = path or Path.home() / ".kompyla" / "config.yaml"
         data: dict = {}
         if config_path.exists():

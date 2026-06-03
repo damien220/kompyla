@@ -1,16 +1,19 @@
 from __future__ import annotations
 
-import openai
-
 from .base import LLMProvider, Message
-
-_GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 
 class GroqProvider(LLMProvider):
     def __init__(self, model: str = "llama-3.3-70b-versatile", api_key: str | None = None):
+        try:
+            from groq import Groq
+        except ImportError as exc:
+            raise ImportError(
+                "The 'groq' package is required for the Groq provider. "
+                "Install it with: pip install groq"
+            ) from exc
         self._model = model
-        self._client = openai.OpenAI(api_key=api_key, base_url=_GROQ_BASE_URL)
+        self._client = Groq(api_key=api_key, timeout=120.0)
 
     @property
     def model_name(self) -> str:
@@ -33,7 +36,6 @@ class GroqProvider(LLMProvider):
             model=self._model,
             messages=msgs,
             max_tokens=8192,
-            timeout=120.0,
             **kwargs,
         )
         return response.choices[0].message.content

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -10,6 +9,7 @@ import yaml
 from ..llm.base import LLMProvider, Message
 from ..utils.json_utils import parse_llm_json
 from ..utils.prompt_utils import sanitize_external_content
+from ..utils.text_utils import slugify
 from ..schema.models import DomainSchema
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
@@ -86,12 +86,6 @@ def _wiki_page(
         links = "\n".join(f"- [[{t}]]" for t in related_topics)
         parts.append(f"## Related Pages\n\n{links}\n")
     return "\n".join(parts)
-
-
-def _slug(title: str) -> str:
-    s = title.lower()
-    s = re.sub(r"[^a-z0-9]+", "_", s)
-    return s[:60].strip("_")
 
 
 _MERGE_SYSTEM = (
@@ -178,7 +172,7 @@ def compile_document(
     data = _parse_llm_json(response)
 
     # Step 2 — does an existing page on this topic exist? If so, merge.
-    wiki_path = layout.wiki / f"{_slug(data['title'])}.md"
+    wiki_path = layout.wiki / f"{slugify(data['title'])}.md"
     existing = _existing_page_at(wiki_path)
 
     if existing is not None:

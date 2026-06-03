@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from kompyla.presenter.html_export import md_to_html, _strip_frontmatter
+from kompyla.presenter.html_export import md_to_html
+from kompyla.utils.text_utils import strip_frontmatter
 from kompyla.presenter.markdown_bundle import bundle_kb_markdown
 from kompyla.presenter.slides import page_to_marp, _split_into_slides
 from kompyla.presenter.docx_export import md_to_docx
@@ -61,8 +62,8 @@ def test_md_to_html_renders_headings():
 
 
 def test_strip_frontmatter():
-    assert _strip_frontmatter("---\ntitle: x\n---\n# H\n").startswith("# H")
-    assert _strip_frontmatter("# No FM").startswith("# No FM")
+    assert strip_frontmatter("---\ntitle: x\n---\n# H\n").startswith("# H")
+    assert strip_frontmatter("# No FM").startswith("# No FM")
 
 
 def test_bundle_kb_markdown(kb_with_pages):

@@ -1,4 +1,4 @@
-from kompyla.filter.dedup import Deduplicator, _content_hash
+from kompyla.filter.dedup import Deduplicator, content_hash
 
 
 def test_exact_duplicate_detected():
@@ -32,11 +32,11 @@ def test_distinct_documents_not_duplicate():
 
 
 def test_content_hash_is_deterministic():
-    assert _content_hash("hello world") == _content_hash("HELLO   WORLD")
+    assert content_hash("hello world") == content_hash("HELLO   WORLD")
 
 
 def test_register_hash_seeds_dedup():
     text = "Already known content."
     d = Deduplicator()
-    d.register_hash(_content_hash(text))
+    d.register_hash(content_hash(text))
     assert d.is_duplicate(text) is True

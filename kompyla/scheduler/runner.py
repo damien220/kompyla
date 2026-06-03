@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kompyla.compiler.compile import compile_document
-from kompyla.compiler.ingest import ingest_raw
-from kompyla.compiler.linker import rebuild_master_index
-from kompyla.config import KompylaConfig
-from kompyla.evolver.gaps import detect_gaps
-from kompyla.evolver.lint import lint_kb
-from kompyla.llm import get_provider
-from kompyla.schema.models import DomainSchema
-from kompyla.storage.index import MetaIndex
-from kompyla.storage.layout import KBLayout
+from ..compiler.compile import compile_document
+from ..compiler.ingest import ingest_raw
+from ..compiler.linker import rebuild_master_index
+from ..config import KompylaConfig
+from ..evolver.gaps import detect_gaps
+from ..evolver.lint import lint_kb
+from ..llm import get_provider
+from ..schema.models import DomainSchema
+from ..storage.index import MetaIndex
+from ..storage.layout import KBLayout
 
 
 def run_cycle(
@@ -42,9 +42,9 @@ def run_cycle(
     # -- Retrieval --
     if run_search:
         try:
-            from kompyla.filter.dedup import Deduplicator
-            from kompyla.filter.relevance import RelevanceScorer
-            from kompyla.retriever.orchestrator import RetrievalOrchestrator
+            from ..filter.dedup import Deduplicator
+            from ..filter.relevance import RelevanceScorer
+            from ..retriever.orchestrator import RetrievalOrchestrator
 
             connectors = _build_connectors(cfg)
             if connectors:
@@ -102,7 +102,7 @@ def run_cycle(
 
 
 def _build_connectors(cfg: KompylaConfig) -> list:
-    from kompyla.retriever import (
+    from ..retriever import (
         ArxivConnector,
         GitHubConnector,
         RSSConnector,

@@ -11,15 +11,12 @@ from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.table import Table
 
-from .config import KompylaConfig, RetrievalConfig
+from .config import KompylaConfig, RetrievalConfig, load_env_once
 from .llm import get_provider
 from .schema.generator import generate_schema
 from .schema.models import DomainSchema
 from .storage.index import MetaIndex
 from .storage.layout import KBLayout
-from .compiler.ingest import ingest_raw
-from .compiler.compile import compile_document
-from .compiler.linker import rebuild_master_index
 
 app = typer.Typer(
     name="kompyla",
@@ -27,6 +24,12 @@ app = typer.Typer(
     help="Autonomous research agent — build and evolve a knowledge base.",
 )
 console = Console()
+
+
+@app.callback()
+def _bootstrap() -> None:
+    """Runs before every command — load .env into the environment once."""
+    load_env_once()
 
 
 # ---------------------------------------------------------------------------
@@ -116,6 +119,12 @@ def compile(
     kb_path: Optional[Path] = typer.Option(None, "--kb", "-k", help="KB root (default: current directory)"),
 ) -> None:
     """Compile all new raw/ documents into wiki/ pages."""
+    # Imported here (not at module top) so the compiler pipeline and schema
+    # models are only loaded for `kompyla compile`, not every command.
+    from .compiler.ingest import ingest_raw
+    from .compiler.compile import compile_document
+    from .compiler.linker import rebuild_master_index
+
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
     schema = _load_schema(layout)
@@ -267,7 +276,7 @@ def fetch(
     """Fetch a single URL and save it to raw/ as markdown."""
     from .retriever.youtube import YouTubeConnector
     from .retriever.extractor import extract_url
-    from .retriever.orchestrator import _save_doc, _content_hash
+    from .retriever.orchestrator import content_hash, save_doc
     from .retriever.base import FetchedDoc
 
     layout = KBLayout(kb_path or Path.cwd())
@@ -293,14 +302,14 @@ def fetch(
             title=url, url=url, content=content, source_type="web",
         )
 
-    h = _content_hash(doc.content)
+    h = content_hash(doc.content)
     if index.find_by_hash(h):
         console.print("[yellow]Already in raw/ (content hash match) — skipped.[/yellow]")
         index.close()
         return
 
     doc.metadata["_content_hash"] = h
-    path = _save_doc(doc, layout)
+    path = save_doc(doc, layout)
     index.upsert_raw_doc(
         path,
         url=doc.url,

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import weakref
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -58,6 +59,18 @@ def _migrate(conn: sqlite3.Connection) -> None:
 
 
 class MetaIndex:
+    """SQLite metadata index.
+
+    Use as a context manager for deterministic cleanup:
+
+        with MetaIndex(layout.meta_db) as index:
+            ...
+
+    A `weakref.finalize` also closes the connection when the object is garbage-
+    collected, so an exception before an explicit `close()` (CLI) or a dropped
+    `@st.cache_resource` entry (Streamlit UI) does not leak the connection.
+    """
+
     def __init__(self, db_path: Path):
         # check_same_thread=False lets Streamlit's worker threads share the cached connection
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
@@ -66,6 +79,8 @@ class MetaIndex:
         self._conn.commit()
         _migrate(self._conn)
         self._lock = threading.Lock()
+        # Closes the connection on GC; idempotent (runs at most once).
+        self._finalize = weakref.finalize(self, self._conn.close)
 
     # --- raw docs ---
 
@@ -161,4 +176,11 @@ class MetaIndex:
         ).fetchall()
 
     def close(self) -> None:
-        self._conn.close()
+        # weakref.finalize is idempotent — calling it again after GC is a no-op.
+        self._finalize()
+
+    def __enter__(self) -> "MetaIndex":
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()

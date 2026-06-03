@@ -2,33 +2,23 @@
 
 from __future__ import annotations
 
-import hashlib
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
 
-from ..filter.dedup import Deduplicator
+from ..filter.dedup import Deduplicator, content_hash
 from ..filter.relevance import RelevanceScorer
 from ..schema.models import DomainSchema
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
+from ..utils.text_utils import slugify
 from .base import FetchedDoc, SourceConnector
 
-
-def _slug(text: str, limit: int = 60) -> str:
-    s = re.sub(r"[^a-zA-Z0-9]+", "_", text.lower()).strip("_")
-    return s[:limit] or "untitled"
+__all__ = ["RetrievalOrchestrator", "save_doc", "content_hash"]
 
 
-def _content_hash(content: str) -> str:
-    """SHA-256 of normalized content (whitespace collapsed)."""
-    normalized = re.sub(r"\s+", " ", content).strip().lower()
-    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
-
-
-def _save_doc(doc: FetchedDoc, layout: KBLayout) -> Path:
+def save_doc(doc: FetchedDoc, layout: KBLayout) -> Path:
     """Write a FetchedDoc to raw/ as markdown with frontmatter."""
     out_dir = layout.raw / doc.source_type
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -45,7 +35,7 @@ def _save_doc(doc: FetchedDoc, layout: KBLayout) -> Path:
     body = doc.content if doc.content.startswith("#") else f"# {doc.title}\n\n{doc.content}"
     text = f"---\n{frontmatter}\n---\n\n{body}\n"
 
-    name = f"{_slug(doc.title)}_{_content_hash(doc.content)[:8]}.md"
+    name = f"{slugify(doc.title)}_{content_hash(doc.content)[:8]}.md"
     path = out_dir / name
     path.write_text(text, encoding="utf-8")
     return path
@@ -99,7 +89,7 @@ class RetrievalOrchestrator:
         # Dedup
         unique: list[FetchedDoc] = []
         for doc in fetched:
-            h = _content_hash(doc.content)
+            h = content_hash(doc.content)
             if self.deduplicator.is_duplicate(doc.content, exact_hash=h):
                 continue
             self.deduplicator.add(doc.content, exact_hash=h)
@@ -119,7 +109,7 @@ class RetrievalOrchestrator:
         # Persist
         saved_paths: list[Path] = []
         for doc in accepted:
-            path = _save_doc(doc, self.layout)
+            path = save_doc(doc, self.layout)
             self.index.upsert_raw_doc(
                 path,
                 url=doc.url,

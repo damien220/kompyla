@@ -56,10 +56,6 @@ Respond with JSON:
 """
 
 
-def _parse_llm_json(response: str) -> dict:
-    return parse_llm_json(response)
-
-
 def suggest_topic_gaps(
     pages: list[sqlite3.Row],
     schema: DomainSchema,
@@ -80,7 +76,7 @@ def suggest_topic_gaps(
             system=_TOPIC_GAP_SYSTEM,
             json_mode=True,
         )
-        data = _parse_llm_json(response)
+        data = parse_llm_json(response)
         return [str(t) for t in data.get("missing_topics", [])]
     except (json.JSONDecodeError, RuntimeError, ValueError):
         return []

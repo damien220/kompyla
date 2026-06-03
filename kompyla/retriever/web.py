@@ -13,6 +13,7 @@ result with full page content via trafilatura; on failure the snippet is kept.
 
 from __future__ import annotations
 
+import warnings
 from abc import ABC, abstractmethod
 
 import httpx
@@ -201,8 +202,25 @@ class _DuckDuckGoBackend(_SearchBackend):
         try:
             with DDGS() as ddgs:
                 raw = list(ddgs.text(query, max_results=max_results))
-        except Exception:
+        except Exception as exc:
+            warnings.warn(
+                f"DuckDuckGo search failed for {query!r}: {exc}. DuckDuckGo is an "
+                "unofficial scraper that rate-limits and blocks aggressively; "
+                "configure SERPER_API_KEY / BRAVE_API_KEY / EXA_API_KEY / "
+                "SERPAPI_API_KEY for a reliable web-search backend.",
+                UserWarning,
+                stacklevel=2,
+            )
             return []
+
+        if not raw:
+            warnings.warn(
+                f"DuckDuckGo returned no results for {query!r} — it may be "
+                "rate-limiting. Configure a search API key (SERPER/BRAVE/EXA/"
+                "SERPAPI) for reliable results.",
+                UserWarning,
+                stacklevel=2,
+            )
 
         docs = []
         for r in raw:

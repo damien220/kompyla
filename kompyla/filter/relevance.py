@@ -38,10 +38,6 @@ Respond with JSON only:
 """
 
 
-def _parse_llm_json(response: str) -> dict:
-    return parse_llm_json(response)
-
-
 class RelevanceScorer:
     def __init__(self, llm: LLMProvider):
         self.llm = llm
@@ -61,7 +57,7 @@ class RelevanceScorer:
                 system=_SYSTEM,
                 json_mode=True,
             )
-            data = _parse_llm_json(response)
+            data = parse_llm_json(response)
             score = float(data.get("score", 0.0))
         except (json.JSONDecodeError, ValueError, RuntimeError):
             return 0.0

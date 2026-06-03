@@ -12,8 +12,9 @@ from pathlib import Path
 import streamlit as st
 import yaml
 
-from kompyla.config import KompylaConfig
-from kompyla.llm import get_provider
+from kompyla.config import KompylaConfig, load_env_once
+from kompyla.llm import SUPPORTED_PROVIDERS, get_provider, provider_availability
+from kompyla.utils.text_utils import strip_frontmatter
 from kompyla.query.qa import answer_question
 from kompyla.schema.generator import generate_schema
 from kompyla.schema.models import DomainSchema
@@ -36,22 +37,78 @@ def _kb_path_from_args() -> Path:
 
 # ---------- helpers ----------
 
-def _strip_frontmatter(text: str) -> str:
-    if not text.startswith("---"):
-        return text
-    parts = text.split("---", 2)
-    return parts[2].lstrip() if len(parts) >= 3 else text
-
-
 @st.cache_resource
 def _load_kb(kb_path_str: str):
     layout = KBLayout(Path(kb_path_str))
     if not layout.schema_file.exists():
         return None
     schema = DomainSchema(**yaml.safe_load(layout.schema_file.read_text()))
+    # The MetaIndex lives for as long as this cache entry. When the cache is
+    # cleared (st.cache_resource.clear()) the old instance is dropped and its
+    # weakref.finalize closes the SQLite connection — no manual teardown needed.
     index = MetaIndex(layout.meta_db)
     cfg = KompylaConfig.load()
     return layout, index, schema, cfg
+
+
+# ---------- LLM provider switcher ----------
+
+_DEFAULT_MODELS = {
+    "ollama": "llama3.2",
+    "anthropic": "claude-sonnet-4-6",
+    "openai": "gpt-4o",
+    "gemini": "gemini-2.0-flash",
+    "groq": "llama-3.3-70b-versatile",
+}
+
+
+def _apply_llm_override(cfg) -> None:
+    """Apply the provider/model the user picked in the sidebar this session.
+
+    The override is a plain {provider, model} command in session_state — never a
+    key. API keys stay in cfg, loaded server-side at startup; the UI only selects
+    which configured provider to use.
+    """
+    override = st.session_state.get("llm_override")
+    if not override:
+        return
+    cfg.llm.provider = override["provider"]
+    if override.get("model"):
+        cfg.llm.model = override["model"]
+
+
+def _llm_sidebar(cfg) -> None:
+    available, message = provider_availability(cfg.llm.provider, cfg.llm)
+    st.sidebar.caption(
+        f"LLM: {'🟢' if available else '🔴'} **{cfg.llm.provider}** · `{cfg.llm.model}`"
+    )
+    if not available:
+        st.sidebar.warning(message)
+
+    with st.sidebar.expander("Change LLM"):
+        providers = list(SUPPORTED_PROVIDERS)
+        new_provider = st.selectbox(
+            "Provider",
+            providers,
+            index=providers.index(cfg.llm.provider) if cfg.llm.provider in providers else 0,
+        )
+        # Pre-flight: only a boolean + guidance string crosses into the UI, never
+        # the key itself. Switching to a provider with no key is blocked here.
+        p_available, p_message = provider_availability(new_provider, cfg.llm)
+        (st.success if p_available else st.warning)(p_message)
+
+        new_model = st.text_input(
+            "Model",
+            value=_DEFAULT_MODELS.get(new_provider, cfg.llm.model),
+            key=f"llm_model_{new_provider}",
+        )
+
+        if st.button("Apply", type="primary", disabled=not p_available):
+            st.session_state["llm_override"] = {
+                "provider": new_provider,
+                "model": new_model.strip() or _DEFAULT_MODELS.get(new_provider, cfg.llm.model),
+            }
+            st.rerun()
 
 
 # ---------- first-run setup ----------
@@ -121,6 +178,9 @@ def _setup_screen(kb_path: Path) -> None:
 # ---------- main ----------
 
 def main() -> None:
+    # This Streamlit process is the server-side entry point; load .env here once
+    # so keys live in-process and are never sent to the browser.
+    load_env_once()
     kb_path = _kb_path_from_args()
     loaded = _load_kb(str(kb_path))
 
@@ -131,10 +191,14 @@ def main() -> None:
 
     st.set_page_config(page_title="Kompyla", layout="wide", page_icon=None)
     layout, index, schema, cfg = loaded
+    _apply_llm_override(cfg)
 
     st.sidebar.title("Kompyla")
     st.sidebar.caption(f"Domain: **{schema.domain}**")
-    st.sidebar.caption(f"Path: `{layout.root}`")
+    # Show only the KB folder name, not the full server path (M-8): the absolute
+    # path would otherwise leak the server's directory layout to every browser.
+    st.sidebar.caption(f"KB: `{layout.root.name}`")
+    _llm_sidebar(cfg)
 
     page = st.sidebar.radio(
         "View",
@@ -190,7 +254,32 @@ def _browse(layout: KBLayout, index: MetaIndex) -> None:
         col1.metric("Confidence", f"{(page['confidence'] or 0):.0%}")
         col2.metric("Type", page["page_type"] or "misc")
         col3.metric("Updated", (page["updated_at"] or "")[:10])
-        st.markdown(_strip_frontmatter(wpath.read_text(encoding="utf-8")))
+        st.markdown(strip_frontmatter(wpath.read_text(encoding="utf-8")))
+
+
+@st.cache_data(show_spinner=False)
+def _search_corpus(pages_sig: tuple) -> list[dict]:
+    """Read each wiki page once and cache the result.
+
+    Keyed by `pages_sig` (title, path, confidence, updated_at per page), so the
+    files are re-read only when a page is added/changed — not on every keystroke,
+    which previously re-read the whole KB from disk on each render.
+    """
+    corpus: list[dict] = []
+    for title, wiki_path, confidence, _updated in pages_sig:
+        wpath = Path(wiki_path)
+        if not wpath.exists():
+            continue
+        text = wpath.read_text(encoding="utf-8")
+        corpus.append(
+            {
+                "title": title,
+                "confidence": confidence,
+                "text": text,
+                "text_lower": text.lower(),
+            }
+        )
+    return corpus
 
 
 def _search(layout: KBLayout, index: MetaIndex) -> None:
@@ -199,20 +288,21 @@ def _search(layout: KBLayout, index: MetaIndex) -> None:
     if not q:
         return
     q_lower = q.lower()
-    pages = index.all_pages()
-    hits = []
-    for p in pages:
-        wpath = Path(p["wiki_path"])
-        if not wpath.exists():
-            continue
-        text = wpath.read_text(encoding="utf-8").lower()
-        if q_lower in p["title"].lower() or q_lower in text:
-            hits.append(p)
+
+    pages_sig = tuple(
+        (p["title"], p["wiki_path"], p["confidence"] or 0.0, p["updated_at"] or "")
+        for p in index.all_pages()
+    )
+    corpus = _search_corpus(pages_sig)
+
+    hits = [
+        d for d in corpus
+        if q_lower in d["title"].lower() or q_lower in d["text_lower"]
+    ]
     st.caption(f"{len(hits)} hit(s)")
-    for p in hits[:20]:
-        with st.expander(f"**{p['title']}** — {(p['confidence'] or 0):.0%}"):
-            wpath = Path(p["wiki_path"])
-            text = _strip_frontmatter(wpath.read_text(encoding="utf-8"))
+    for d in hits[:20]:
+        with st.expander(f"**{d['title']}** — {d['confidence']:.0%}"):
+            text = strip_frontmatter(d["text"])
             # Highlight first matching context
             idx = text.lower().find(q_lower)
             if idx >= 0:
@@ -247,7 +337,7 @@ def _retrieve(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> 
         if st.button("Fetch", disabled=not url.strip()):
             from kompyla.retriever.youtube import YouTubeConnector
             from kompyla.retriever.extractor import extract_url
-            from kompyla.retriever.orchestrator import _save_doc, _content_hash
+            from kompyla.retriever.orchestrator import content_hash, save_doc
             from kompyla.retriever.base import FetchedDoc
 
             url = url.strip()
@@ -273,13 +363,13 @@ def _retrieve(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> 
                             st.stop()
                         doc = FetchedDoc(title=url, url=url, content=content, source_type="web")
 
-                    h = _content_hash(doc.content)
+                    h = content_hash(doc.content)
                     if index.find_by_hash(h):
                         st.warning("Already in raw/ (content hash match) — skipped.")
                         s.update(label="Skipped — already exists", state="complete")
                     else:
                         doc.metadata["_content_hash"] = h
-                        path = _save_doc(doc, layout)
+                        path = save_doc(doc, layout)
                         index.upsert_raw_doc(
                             path,
                             url=doc.url,

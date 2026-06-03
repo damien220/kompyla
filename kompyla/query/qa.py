@@ -11,19 +11,13 @@ import yaml
 
 from ..llm.base import LLMProvider, Message
 from ..utils.prompt_utils import sanitize_external_content
+from ..utils.text_utils import slugify, strip_frontmatter
 from ..schema.models import DomainSchema
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
 
 _PAGE_BUDGET = 8
 _PER_PAGE_CHARS = 2_000
-
-
-def _strip_frontmatter(text: str) -> str:
-    if not text.startswith("---"):
-        return text
-    parts = text.split("---", 2)
-    return parts[2].lstrip() if len(parts) >= 3 else text
 
 
 def select_relevant_pages(
@@ -68,11 +62,6 @@ End with a "Sources:" line listing each cited [[Page Title]].\
 """
 
 
-def _slug(text: str, limit: int = 60) -> str:
-    s = re.sub(r"[^a-zA-Z0-9]+", "_", text.lower()).strip("_")
-    return s[:limit] or "query"
-
-
 def _save_query_as_page(
     question: str,
     answer: str,
@@ -98,7 +87,7 @@ def _save_query_as_page(
         f"## Question\n\n{question}\n\n"
         f"## Answer\n\n{answer}\n"
     )
-    wiki_path = layout.wiki / f"q_{_slug(question)}.md"
+    wiki_path = layout.wiki / f"q_{slugify(question, default='query')}.md"
     wiki_path.write_text(f"---\n{fm_text}\n---\n\n{body}", encoding="utf-8")
     index.upsert_page(
         title=title,
@@ -134,7 +123,7 @@ def answer_question(
         if not wpath.exists():
             continue
         text = sanitize_external_content(
-            _strip_frontmatter(wpath.read_text(encoding="utf-8"))
+            strip_frontmatter(wpath.read_text(encoding="utf-8"))
         )
         page_blocks.append(f"## [[{p['title']}]]\n\n{text[:_PER_PAGE_CHARS]}")
 

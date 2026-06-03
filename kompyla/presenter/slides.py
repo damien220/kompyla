@@ -7,6 +7,8 @@ from pathlib import Path
 
 import markdown as md_lib
 
+from ..utils.text_utils import strip_frontmatter
+
 _MARP_FRONTMATTER = """\
 ---
 marp: true
@@ -15,13 +17,6 @@ paginate: true
 size: 16:9
 ---
 """
-
-
-def _strip_frontmatter(text: str) -> str:
-    if not text.startswith("---"):
-        return text
-    parts = text.split("---", 2)
-    return parts[2].lstrip() if len(parts) >= 3 else text
 
 
 def _split_into_slides(body_md: str) -> list[tuple[str, str]]:
@@ -68,7 +63,7 @@ def _split_into_slides(body_md: str) -> list[tuple[str, str]]:
 def page_to_marp(wiki_path: Path) -> str:
     """Convert a wiki page to Marp-flavoured markdown."""
     raw = wiki_path.read_text(encoding="utf-8")
-    body = _strip_frontmatter(raw)
+    body = strip_frontmatter(raw)
     slides = _split_into_slides(body)
 
     parts = [_MARP_FRONTMATTER]
