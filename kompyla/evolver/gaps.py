@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ..llm.base import LLMProvider, Message
 from ..utils.json_utils import parse_llm_json
+from ..utils.prompt_utils import sanitize_external_content
 from ..schema.models import DomainSchema
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
@@ -61,7 +62,9 @@ def suggest_topic_gaps(
     schema: DomainSchema,
     llm: LLMProvider,
 ) -> list[str]:
-    titles = "\n".join(f"- {p['title']}" for p in pages[:80]) or "(none yet)"
+    titles = "\n".join(
+        f"- {sanitize_external_content(p['title'])}" for p in pages[:80]
+    ) or "(none yet)"
     prompt = _TOPIC_GAP_TEMPLATE.format(
         domain=schema.domain,
         description=schema.description,

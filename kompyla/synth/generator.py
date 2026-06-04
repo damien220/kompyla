@@ -9,6 +9,7 @@ from pathlib import Path
 
 from kompyla.llm.base import Message
 from kompyla.utils.json_utils import parse_llm_json
+from kompyla.utils.prompt_utils import sanitize_external_content
 from kompyla.utils.text_utils import strip_frontmatter
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
@@ -54,8 +55,8 @@ def generate_training_data(
 
         prompt_text = _PROMPT_TMPL.format(
             n=pairs_per_page,
-            title=page["title"],
-            body=body[:4000],
+            title=sanitize_external_content(page["title"]),
+            body=sanitize_external_content(body[:4000]),
         )
         try:
             raw = llm.chat([Message(role="user", content=prompt_text)])
