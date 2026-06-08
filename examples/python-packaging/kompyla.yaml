@@ -1,0 +1,4 @@
+domain: Python Packaging
+description: >
+  How to structure, build, distribute, and install Python packages using
+  modern tooling (pyproject.toml, pip, virtualenv, PyPI).

@@ -1,12 +1,20 @@
-version: "3.9"
-
 # ---------------------------------------------------------------------------
 # Kompyla — docker-compose deployment
 #
 # Profiles:
-#   (default)         kompyla-ui only  — connect to Ollama on the host or
-#                                         supply ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY / GROQ_API_KEY
-#   --profile ollama  also starts a bundled Ollama container
+#   (default)            kompyla-ui only — point at a remote LLM via API key
+#                        or at Ollama on the host (OLLAMA_BASE_URL)
+#   --profile ollama     also starts a bundled Ollama container
+#   --profile scheduler  also starts the background research scheduler
+#   --profile cli        unlocks one-shot CLI access via `docker compose run cli <cmd>`
+#   --profile example    serve the bundled python-packaging demo KB (no volume needed)
+#
+# Quick start:
+#   docker compose up                            # UI only (mount your KB via KOMPYLA_KB_PATH)
+#   docker compose --profile ollama up           # UI + bundled Ollama
+#   docker compose --profile scheduler up -d    # UI + background scheduler
+#   docker compose run --rm cli kompyla status  # one-shot CLI command
+#   docker compose --profile example up         # demo KB — no LLM key needed to browse
 # ---------------------------------------------------------------------------
 
 # Shared environment block (YAML anchor) — referenced by all three services
@@ -83,6 +91,26 @@ services:
     environment:
       <<: *common-env
     profiles: ["scheduler"]
+    restart: unless-stopped
+
+  # ── Demo KB (bundled example, no volume or LLM key required to browse) ──────
+  # The example KB is baked into the image at build time via init_index.py.
+  # The SQLite index uses relative paths so it survives the /build → /app move.
+  # Add an LLM key to .env if you want `kompyla query` to work in this mode.
+  kompyla-example:
+    image: kompyla:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${KOMPYLA_PORT:-8501}:8501"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *common-env
+      KOMPYLA_KB: /app/examples/python-packaging
+    profiles: ["example"]
     restart: unless-stopped
 
   # ── Bundled Ollama (offline LLM) ─────────────────────────────────────────────

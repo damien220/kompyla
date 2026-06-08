@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 _env_loaded = False
 
@@ -53,10 +53,10 @@ class LLMConfig(BaseModel):
     provider: str = "ollama"            # "ollama", "anthropic", "openai", "gemini", or "groq"
     model: str = "llama3.2"
     ollama_base_url: str = "http://localhost:11434"
-    anthropic_api_key: str | None = None
-    openai_api_key: str | None = None
-    gemini_api_key: str | None = None
-    groq_api_key: str | None = None
+    anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
 
 
 class RetrievalConfig(BaseModel):
@@ -88,7 +88,7 @@ class KompylaConfig(BaseModel):
         config_path = path or Path.home() / ".kompyla" / "config.yaml"
         data: dict = {}
         if config_path.exists():
-            data = yaml.safe_load(config_path.read_text()) or {}
+            data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
 
         # Env vars take precedence over config file
         llm_data = data.setdefault("llm", {})
@@ -97,13 +97,13 @@ class KompylaConfig(BaseModel):
         if model := os.getenv("KOMPYLA_LLM_MODEL"):
             llm_data["model"] = model
         if api_key := os.getenv("ANTHROPIC_API_KEY"):
-            llm_data["anthropic_api_key"] = api_key
+            llm_data["anthropic_api_key"] = SecretStr(api_key)
         if api_key := os.getenv("OPENAI_API_KEY"):
-            llm_data["openai_api_key"] = api_key
+            llm_data["openai_api_key"] = SecretStr(api_key)
         if api_key := os.getenv("GEMINI_API_KEY"):
-            llm_data["gemini_api_key"] = api_key
+            llm_data["gemini_api_key"] = SecretStr(api_key)
         if api_key := os.getenv("GROQ_API_KEY"):
-            llm_data["groq_api_key"] = api_key
+            llm_data["groq_api_key"] = SecretStr(api_key)
         if base_url := os.getenv("OLLAMA_BASE_URL"):
             llm_data["ollama_base_url"] = base_url
 

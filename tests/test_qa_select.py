@@ -14,7 +14,7 @@ def _make_index_with(titles: list[str]) -> tuple[KBLayout, MetaIndex]:
     tmp = tempfile.mkdtemp()
     layout = KBLayout(Path(tmp))
     layout.create()
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     for t in titles:
         slug = t.lower().replace(" ", "_")
         wpath = layout.wiki / f"{slug}.md"

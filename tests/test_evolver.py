@@ -19,7 +19,7 @@ def kb():
     with tempfile.TemporaryDirectory() as tmp:
         layout = KBLayout(Path(tmp))
         layout.create()
-        index = MetaIndex(layout.meta_db)
+        index = MetaIndex(layout.meta_db, layout.root)
 
         def add(title, content, confidence=0.8):
             slug = title.lower().replace(" ", "_")

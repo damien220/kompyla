@@ -41,8 +41,8 @@ def kb_pair():
         lb = KBLayout(Path(tmp_b))
         lb.create()
 
-        ia = MetaIndex(la.meta_db)
-        ib = MetaIndex(lb.meta_db)
+        ia = MetaIndex(la.meta_db, la.root)
+        ib = MetaIndex(lb.meta_db, lb.root)
 
         page_a = la.wiki / "electric_vehicles.md"
         page_a.write_text(
@@ -75,7 +75,7 @@ def kb_with_pages():
     with tempfile.TemporaryDirectory() as tmp:
         layout = KBLayout(Path(tmp))
         layout.create()
-        index = MetaIndex(layout.meta_db)
+        index = MetaIndex(layout.meta_db, layout.root)
         layout.kb_config.write_text("domain: test\n")
 
         for title, conf in [("Page A", 0.9), ("Page B", 0.4)]:

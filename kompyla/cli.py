@@ -37,7 +37,7 @@ def _bootstrap() -> None:
 # ---------------------------------------------------------------------------
 
 def _load_schema(layout: KBLayout) -> DomainSchema:
-    return DomainSchema(**yaml.safe_load(layout.schema_file.read_text()))
+    return DomainSchema(**yaml.safe_load(layout.schema_file.read_text(encoding="utf-8")))
 
 
 def _require_kb(layout: KBLayout) -> None:
@@ -128,7 +128,7 @@ def compile(
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
     schema = _load_schema(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     cfg = KompylaConfig.load()
     llm = get_provider(cfg.llm)
 
@@ -174,7 +174,7 @@ def status(
     """Show a summary of the knowledge base state."""
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
 
     pages = index.all_pages()
     all_raw = index.all_raw_docs()
@@ -185,7 +185,7 @@ def status(
     index.close()
 
     avg_conf = sum(p["confidence"] for p in pages) / len(pages) if pages else 0.0
-    domain = yaml.safe_load(layout.kb_config.read_text()).get("domain", "—")
+    domain = yaml.safe_load(layout.kb_config.read_text(encoding="utf-8")).get("domain", "—")
 
     table = Table(show_header=False, box=None, padding=(0, 2))
     table.add_row("[bold]KB root[/bold]", str(layout.root))
@@ -222,7 +222,7 @@ def search(
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
     schema = _load_schema(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     cfg = KompylaConfig.load()
 
     only = [s.strip() for s in sources.split(",")] if sources else None
@@ -281,7 +281,7 @@ def fetch(
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     cfg = KompylaConfig.load()
 
     is_youtube = "youtube.com" in url or "youtu.be" in url
@@ -334,7 +334,7 @@ def query(
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
     schema = _load_schema(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     cfg = KompylaConfig.load()
     llm = get_provider(cfg.llm)
 
@@ -358,13 +358,13 @@ def lint(
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
 
     out = lint_kb(layout, index, days_stale=stale_days, conf_threshold=conf_threshold)
     index.close()
 
     console.print(f"[green]Lint report →[/green] {out.relative_to(layout.root)}")
-    console.print("\n" + out.read_text())
+    console.print("\n" + out.read_text(encoding="utf-8"))
 
 
 @app.command()
@@ -379,7 +379,7 @@ def gaps(
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
     schema = _load_schema(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     cfg = KompylaConfig.load()
 
     llm = None if no_llm else get_provider(cfg.llm)
@@ -445,7 +445,7 @@ def export(
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
 
     if not all_pages and not title:
         console.print("[red]Provide a page title or use --all.[/red]")
@@ -523,7 +523,7 @@ def slides(
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     page = next((p for p in index.all_pages() if p["title"].lower() == title.lower()), None)
     index.close()
     if not page:
@@ -552,7 +552,7 @@ def chart(
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     paths = generate_kb_charts(layout, index)
     index.close()
     if not paths:
@@ -621,7 +621,7 @@ def schedule(
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     schema = _load_schema(layout)
     cfg = KompylaConfig.load()
 
@@ -704,12 +704,12 @@ def crossref(
         console.print(f"[red]No KB found at {target_kb}.[/red]")
         raise typer.Exit(1)
 
-    index = MetaIndex(layout.meta_db)
-    target_index = MetaIndex(target_layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
+    target_index = MetaIndex(target_layout.meta_db, target_layout.root)
     cfg = KompylaConfig.load()
 
     llm = get_provider(cfg.llm) if use_llm else None
-    target_domain = _yaml.safe_load(target_layout.kb_config.read_text()).get("domain", target_kb.name)
+    target_domain = _yaml.safe_load(target_layout.kb_config.read_text(encoding="utf-8")).get("domain", target_kb.name)
 
     console.print(
         f"Cross-referencing [cyan]{layout.root.name}[/cyan] ↔ [cyan]{target_domain}[/cyan] "
@@ -770,7 +770,7 @@ def feedback(
         return
 
     if apply:
-        index = MetaIndex(layout.meta_db)
+        index = MetaIndex(layout.meta_db, layout.root)
         result = _apply(layout, index, store)
         index.close()
         store.close()
@@ -814,7 +814,7 @@ def synth(
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
-    index = MetaIndex(layout.meta_db)
+    index = MetaIndex(layout.meta_db, layout.root)
     cfg = KompylaConfig.load()
     llm = get_provider(cfg.llm)
 

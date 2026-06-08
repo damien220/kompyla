@@ -1,0 +1,38 @@
+domain: Python Packaging
+description: >
+  How to structure, build, distribute, and install Python packages using
+  modern tooling.
+page_types:
+  - name: concept
+    description: Explains a core concept or term
+    required_sections: [Overview, Key Points]
+  - name: guide
+    description: Step-by-step instructions for a task
+    required_sections: [Overview, Steps]
+  - name: article
+    description: Reference article covering a tool or spec
+    required_sections: [Overview]
+entity_categories:
+  - name: tool
+    description: A command-line tool or library
+    examples: [pip, build, twine, virtualenv]
+  - name: file
+    description: A configuration or metadata file
+    examples: [pyproject.toml, setup.cfg, MANIFEST.in]
+  - name: service
+    description: An online service or registry
+    examples: [PyPI, TestPyPI]
+relationship_types:
+  - name: uses
+    from_type: guide
+    to_type: tool
+    description: A guide uses a tool to accomplish its goal
+  - name: configures
+    from_type: file
+    to_type: tool
+    description: A file configures a tool's behaviour
+seed_queries:
+  - Python pyproject.toml configuration reference
+  - How to publish a package to PyPI
+  - pip install dependency resolution
+  - virtual environment isolation Python

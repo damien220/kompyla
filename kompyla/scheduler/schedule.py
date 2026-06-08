@@ -18,7 +18,7 @@ def load_schedule(layout: KBLayout) -> dict:
     """Return the 'schedule' sub-dict from kompyla.yaml (with defaults)."""
     if not layout.kb_config.exists():
         return _defaults()
-    data = yaml.safe_load(layout.kb_config.read_text()) or {}
+    data = yaml.safe_load(layout.kb_config.read_text(encoding="utf-8")) or {}
     sched = data.get("schedule", {})
     return {**_defaults(), **sched}
 
@@ -27,9 +27,9 @@ def save_schedule(layout: KBLayout, sched: dict) -> None:
     """Merge `sched` into kompyla.yaml under the 'schedule' key."""
     data: dict = {}
     if layout.kb_config.exists():
-        data = yaml.safe_load(layout.kb_config.read_text()) or {}
+        data = yaml.safe_load(layout.kb_config.read_text(encoding="utf-8")) or {}
     data["schedule"] = sched
-    layout.kb_config.write_text(yaml.dump(data, allow_unicode=True, sort_keys=False))
+    layout.kb_config.write_text(yaml.dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
 def is_due(sched: dict) -> bool:

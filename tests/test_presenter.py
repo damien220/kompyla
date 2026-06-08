@@ -20,7 +20,7 @@ def kb_with_pages():
     with tempfile.TemporaryDirectory() as tmp:
         layout = KBLayout(Path(tmp))
         layout.create()
-        index = MetaIndex(layout.meta_db)
+        index = MetaIndex(layout.meta_db, layout.root)
 
         page_md = """\
 ---

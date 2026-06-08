@@ -62,16 +62,28 @@ def get_provider(cfg: LLMConfig) -> LLMProvider:
 
     if provider == "anthropic":
         from .anthropic_provider import AnthropicProvider
-        return AnthropicProvider(model=cfg.model, api_key=cfg.anthropic_api_key)
+        return AnthropicProvider(
+            model=cfg.model,
+            api_key=cfg.anthropic_api_key.get_secret_value() if cfg.anthropic_api_key else None,
+        )
     if provider == "openai":
         from .openai_provider import OpenAIProvider
-        return OpenAIProvider(model=cfg.model, api_key=cfg.openai_api_key)
+        return OpenAIProvider(
+            model=cfg.model,
+            api_key=cfg.openai_api_key.get_secret_value() if cfg.openai_api_key else None,
+        )
     if provider == "gemini":
         from .gemini_provider import GeminiProvider
-        return GeminiProvider(model=cfg.model, api_key=cfg.gemini_api_key)
+        return GeminiProvider(
+            model=cfg.model,
+            api_key=cfg.gemini_api_key.get_secret_value() if cfg.gemini_api_key else None,
+        )
     if provider == "groq":
         from .groq_provider import GroqProvider
-        return GroqProvider(model=cfg.model, api_key=cfg.groq_api_key)
+        return GroqProvider(
+            model=cfg.model,
+            api_key=cfg.groq_api_key.get_secret_value() if cfg.groq_api_key else None,
+        )
 
     from .ollama_provider import OllamaProvider
     return OllamaProvider(model=cfg.model, base_url=cfg.ollama_base_url)
