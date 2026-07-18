@@ -553,14 +553,44 @@ Generates a [Marp](https://marp.app) markdown slide deck from any wiki page. H2 
 
 ### Charts
 
-Generates three PNG charts from KB metadata:
+Click **Regenerate charts** to build three PNG charts from KB metadata:
 - **Confidence histogram** — distribution of page confidence scores
 - **Pages by type** — breakdown by page type
 - **Raw docs by source** — documents per source type
 
+The PNGs are written to `outputs/charts/` and shown inline. The same charts appear in the **Stats** view (§12).
+
+**CLI:** `kompyla chart` — regenerates the same three PNGs under `outputs/charts/` (prints their paths; says `No data to chart yet` on an empty KB).
+
 ---
 
-## 12. Advanced — training data and cross-referencing
+## 12. Stats — KB metrics at a glance
+
+The **Stats tab** is a read-only dashboard — no LLM required, safe to open on any KB.
+
+Four headline metrics across the top:
+
+| Metric | Meaning |
+|---|---|
+| Wiki pages | Compiled pages in `wiki/` |
+| Raw docs | Total documents in `raw/` |
+| Pending | Raw docs not yet compiled |
+| Avg confidence | Mean confidence across all pages |
+
+Below them are the three KB charts (confidence histogram, pages by type, raw docs by source) — the same PNGs produced by the Export → Charts tab and `kompyla chart`. Click **Refresh charts** to regenerate them from current metadata; they are read from `outputs/charts/`.
+
+### CLI equivalents
+
+```bash
+kompyla status        # the four headline metrics as a text table
+kompyla chart         # (re)generate the PNG charts under outputs/charts/
+```
+
+`kompyla status` also breaks raw docs down by source type — see §8.
+
+---
+
+## 13. Advanced — training data and cross-referencing
 
 ### Synth Q&A
 
@@ -587,7 +617,7 @@ A markdown report is saved to `outputs/` and offered as a download.
 
 ---
 
-## 13. Automate — scheduled research cycles
+## 14. Automate — scheduled research cycles
 
 ### Via the UI
 
@@ -613,7 +643,7 @@ kompyla schedule --daemon
 
 ---
 
-## 14. Tips for faster runs
+## 15. Tips for faster runs
 
 **Switch to Groq** — the fastest provider by a wide margin, and free. Set `GROQ_API_KEY` and `KOMPYLA_LLM_PROVIDER=groq`. Default model: `llama-3.3-70b-versatile`.
 
@@ -625,7 +655,7 @@ retrieval:
   use_relevance_filter: false
 ```
 
-Or check **Skip relevance filter** in Retrieve → Search Sources.
+Or check **Skip relevance filter** in Retrieve → Search Sources, or pass `--no-filter` to `kompyla search` for a one-off run.
 
 **Reduce `max_per_source`** — fewer documents per query means fewer compile calls. Start with 3 when prototyping.
 
@@ -635,7 +665,7 @@ Or check **Skip relevance filter** in Retrieve → Search Sources.
 
 ---
 
-## 15. Troubleshooting
+## 16. Troubleshooting
 
 ### "No LLM provider configured" / provider defaults to Ollama when it shouldn't
 
@@ -729,7 +759,7 @@ Usually means thin or off-topic source material. Try:
 
 ---
 
-## 16. For developers — extending the UI
+## 17. For developers — extending the UI
 
 The Streamlit UI is split into a thin entry point and a views package:
 
@@ -792,3 +822,18 @@ All KB metadata is stored in SQLite via `MetaIndex`. Key points:
 - Paths are stored **relative** to the KB root — the DB is portable and survives directory moves
 - Constructor requires the KB root: `MetaIndex(layout.meta_db, layout.root)`
 - Read methods (`all_pages()`, `all_raw_docs()`, `pending_raw_docs()`) return `list[dict]` with **absolute** paths rejoined — callers get full paths without needing to know the storage format
+
+### Linting and type-checking
+
+`ruff` and `mypy` ship in the `dev` extra (`pip install -e ".[dev]"`), configured in `pyproject.toml` and `mypy.ini` respectively.
+
+```bash
+ruff check kompyla/                    # lint (E,F,W,I,N,UP,B,S,C4,SIM,PERF)
+ruff check --fix kompyla/              # lint and auto-fix what it safely can
+ruff format kompyla/                   # apply formatting (double quotes, LF, 88 cols)
+mypy --config-file mypy.ini kompyla/   # type-check
+```
+
+Config notes:
+- **ruff** — `line-length = 88`, `target-version = "py311"`, `E501` (line length) ignored. Per-file ignores exempt `S101/S105/S106` in tests and `B008/S603` in `cli.py` (Typer's `Option(...)` default pattern and the vetted `streamlit` subprocess call). Imports are isort-sorted with `kompyla` as first-party.
+- **mypy** — strict-ish: `disallow_untyped_defs`, `warn_return_any`, `warn_unused_ignores`, `strict_equality`, `no_implicit_optional`, `check_untyped_defs`, `warn_unreachable`. `python_version = 3.12` is pinned one above the project floor (`requires-python >=3.11`) only so mypy's parser accepts PEP 695 syntax in transitive numpy stubs — ruff's `py311` target is what actually gates kompyla's own syntax.
