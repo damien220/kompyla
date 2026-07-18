@@ -42,9 +42,15 @@ def _pages_by_type(pages: list, out: Path) -> None:
     ax.set_ylabel("Pages")
     ax.set_title("Wiki Pages by Type")
     plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
-    for bar, v in zip(bars, values):
-        ax.text(bar.get_x() + bar.get_width() / 2, v, str(v),
-                ha="center", va="bottom", fontsize=9)
+    for bar, v in zip(bars, values, strict=True):
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            v,
+            str(v),
+            ha="center",
+            va="bottom",
+            fontsize=9,
+        )
     _save_fig(fig, out)
 
 

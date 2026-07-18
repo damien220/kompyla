@@ -39,7 +39,9 @@ def _split_into_slides(body_md: str) -> list[tuple[str, str]]:
             cover_body.append(line)
         i += 1
 
-    slides: list[tuple[str, str]] = [(cover_title or "Slides", "\n".join(cover_body).strip())]
+    slides: list[tuple[str, str]] = [
+        (cover_title or "Slides", "\n".join(cover_body).strip())
+    ]
 
     # Subsequent slides: each `## ` header
     current_title: str | None = None
@@ -113,10 +115,10 @@ def render_marp_html(marp_md: str) -> str:
     body = re.sub(r"^---\nmarp:.*?---\n", "", marp_md, count=1, flags=re.S)
     raw_slides = re.split(r"\n---\n", body)
 
-    rendered = []
-    for idx, slide_md in enumerate(raw_slides):
-        slide_html = md_lib.markdown(slide_md.strip(), extensions=["extra", "tables", "fenced_code"])
-        rendered.append(f'<div class="slide">{slide_html}</div>')
+    rendered = [
+        f'<div class="slide">{md_lib.markdown(slide_md.strip(), extensions=["extra", "tables", "fenced_code"])}</div>'
+        for slide_md in raw_slides
+    ]
 
     return _MARP_HTML_TEMPLATE.format(
         title="Kompyla Slides",

@@ -8,7 +8,6 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.util import Inches, Pt
 
-
 _HEADING_RE = re.compile(r"^(#{1,3})\s+(.+)$")
 _BULLET_RE = re.compile(r"^\s*[-*]\s+(.*)$")
 
@@ -76,7 +75,7 @@ def _split_slides(markdown_text: str) -> list[tuple[str, list[str]]]:
             if m := _BULLET_RE.match(line):
                 current_body.append(_strip_inline(m.group(1)))
             elif _HEADING_RE.match(line):
-                continue   # skip sub-headings; keep slides flat
+                continue  # skip sub-headings; keep slides flat
             else:
                 current_body.append(_strip_inline(line.strip()))
         i += 1
@@ -86,7 +85,9 @@ def _split_slides(markdown_text: str) -> list[tuple[str, list[str]]]:
     return slides
 
 
-def md_to_pptx(markdown_text: str, out_path: Path, *, deck_title: str | None = None) -> Path:
+def md_to_pptx(
+    markdown_text: str, out_path: Path, *, deck_title: str | None = None
+) -> Path:
     prs = Presentation()
     blank = prs.slide_layouts[5]  # Title-only layout
 
@@ -100,7 +101,10 @@ def md_to_pptx(markdown_text: str, out_path: Path, *, deck_title: str | None = N
 
         if body:
             tx_box = slide.shapes.add_textbox(
-                Inches(0.7), Inches(1.6), Inches(8.5), Inches(5.0),
+                Inches(0.7),
+                Inches(1.6),
+                Inches(8.5),
+                Inches(5.0),
             )
             tf = tx_box.text_frame
             tf.word_wrap = True

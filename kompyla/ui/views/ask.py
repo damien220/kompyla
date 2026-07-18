@@ -16,7 +16,9 @@ def ask(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> None:
     if st.button("Ask", disabled=not question.strip()):
         with st.spinner(f"Thinking with {cfg.llm.model} ..."):
             llm = get_provider(cfg.llm)
-            answer, saved = answer_question(question, layout, index, schema, llm, save_as_page=save)
+            answer, saved = answer_question(
+                question, layout, index, schema, llm, save_as_page=save
+            )
         st.markdown(answer)
         if saved:
             st.success(f"Saved as `{saved.relative_to(layout.root)}`")

@@ -13,7 +13,6 @@ from pathlib import Path
 from docx import Document
 from docx.shared import Pt, RGBColor
 
-
 _BULLET_RE = re.compile(r"^\s*[-*]\s+(.*)$")
 _NUMBERED_RE = re.compile(r"^\s*\d+\.\s+(.*)$")
 _HEADING_RE = re.compile(r"^(#{1,4})\s+(.+)$")
@@ -22,10 +21,10 @@ _FENCE_RE = re.compile(r"^```")
 
 def _strip_inline(text: str) -> str:
     """Strip the basic inline syntax we don't render specially."""
-    text = re.sub(r"`([^`]+)`", r"\1", text)        # inline code
+    text = re.sub(r"`([^`]+)`", r"\1", text)  # inline code
     text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)  # bold
-    text = re.sub(r"\*([^*]+)\*", r"\1", text)      # italic
-    text = re.sub(r"\[\[([^\]]+)\]\]", r"\1", text) # wiki links
+    text = re.sub(r"\*([^*]+)\*", r"\1", text)  # italic
+    text = re.sub(r"\[\[([^\]]+)\]\]", r"\1", text)  # wiki links
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)  # md links
     return text
 

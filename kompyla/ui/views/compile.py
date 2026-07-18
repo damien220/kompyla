@@ -37,7 +37,9 @@ def compile_view(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) 
         progress = st.progress(0)
         status_line = st.empty()
 
-        with st.status(f"Compiling {len(pending)} doc(s) with {cfg.llm.model}…", expanded=True) as s:
+        with st.status(
+            f"Compiling {len(pending)} doc(s) with {cfg.llm.model}…", expanded=True
+        ) as s:
             for i, row in enumerate(pending):
                 raw_path = Path(row["path"])
                 status_line.write(f"`{raw_path.name}` …")

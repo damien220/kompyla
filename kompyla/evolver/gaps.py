@@ -4,20 +4,19 @@ from __future__ import annotations
 
 import json
 import re
-import sqlite3
 from pathlib import Path
 
 from ..llm.base import LLMProvider, Message
-from ..utils.json_utils import parse_llm_json
-from ..utils.prompt_utils import sanitize_external_content
 from ..schema.models import DomainSchema
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
+from ..utils.json_utils import parse_llm_json
+from ..utils.prompt_utils import sanitize_external_content
 
 _LINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
 
 
-def detect_broken_link_gaps(layout: KBLayout, pages: list[sqlite3.Row]) -> list[str]:
+def detect_broken_link_gaps(layout: KBLayout, pages: list[dict]) -> list[str]:
     """Unique missing page titles, usable as search queries."""
     existing = {p["title"].lower() for p in pages}
     missing: set[str] = set()
@@ -58,13 +57,14 @@ Respond with JSON:
 
 
 def suggest_topic_gaps(
-    pages: list[sqlite3.Row],
+    pages: list[dict],
     schema: DomainSchema,
     llm: LLMProvider,
 ) -> list[str]:
-    titles = "\n".join(
-        f"- {sanitize_external_content(p['title'])}" for p in pages[:80]
-    ) or "(none yet)"
+    titles = (
+        "\n".join(f"- {sanitize_external_content(p['title'])}" for p in pages[:80])
+        or "(none yet)"
+    )
     prompt = _TOPIC_GAP_TEMPLATE.format(
         domain=schema.domain,
         description=schema.description,
@@ -80,6 +80,8 @@ def suggest_topic_gaps(
             json_mode=True,
         )
         data = parse_llm_json(response)
+        if not isinstance(data, dict):
+            return []
         return [str(t) for t in data.get("missing_topics", [])]
     except (json.JSONDecodeError, RuntimeError, ValueError):
         return []

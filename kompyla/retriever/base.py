@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from abc import ABC
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass
@@ -11,20 +10,22 @@ class FetchedDoc:
 
     title: str
     url: str
-    content: str                                  # Cleaned markdown/text body
-    source_type: str                              # "web", "arxiv", "github", "rss", "youtube"
-    metadata: dict = field(default_factory=dict)  # Source-specific extras (authors, stars, ...)
-    fetched_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
-    )
-    relevance_score: float | None = None          # Filled in by the relevance filter
+    content: str  # Cleaned markdown/text body
+    source_type: str  # "web", "arxiv", "github", "rss", "youtube"
+    metadata: dict = field(
+        default_factory=dict
+    )  # Source-specific extras (authors, stars, ...)
+    fetched_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+    relevance_score: float | None = None  # Filled in by the relevance filter
 
 
-class SourceConnector(ABC):
+class SourceConnector:
     """Pluggable interface every retrieval source implements.
 
     A connector may support search, single-URL fetch, both, or neither —
-    return an empty list / None for unsupported operations.
+    return an empty list / None for unsupported operations. Every method
+    below has a usable default, so this is a plain base class (not an ABC):
+    there is nothing to enforce, only behavior to override.
     """
 
     name: str = "base"

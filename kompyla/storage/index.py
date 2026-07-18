@@ -4,7 +4,7 @@ import json
 import sqlite3
 import threading
 import weakref
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 _SCHEMA = """
@@ -47,7 +47,7 @@ _RAW_DOC_MIGRATIONS = {
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
@@ -151,8 +151,14 @@ class MetaIndex:
                 "relevance_score=COALESCE(excluded.relevance_score, raw_docs.relevance_score), "
                 "content_hash=COALESCE(excluded.content_hash, raw_docs.content_hash)",
                 (
-                    rel, _now(), abs_path.stat().st_size,
-                    title, url, source_type, relevance_score, content_hash,
+                    rel,
+                    _now(),
+                    abs_path.stat().st_size,
+                    title,
+                    url,
+                    source_type,
+                    relevance_score,
+                    content_hash,
                 ),
             )
             self._conn.commit()
@@ -212,24 +218,27 @@ class MetaIndex:
                 "sources=excluded.sources, confidence=excluded.confidence, "
                 "updated_at=excluded.updated_at, tags=excluded.tags",
                 (
-                    title, rel, page_type,
-                    json.dumps(sources), confidence,
-                    now, now, json.dumps(tags),
+                    title,
+                    rel,
+                    page_type,
+                    json.dumps(sources),
+                    confidence,
+                    now,
+                    now,
+                    json.dumps(tags),
                 ),
             )
             self._conn.commit()
 
     def all_pages(self) -> list[dict]:
-        rows = self._conn.execute(
-            "SELECT * FROM pages ORDER BY title"
-        ).fetchall()
+        rows = self._conn.execute("SELECT * FROM pages ORDER BY title").fetchall()
         return [self._abs_row(r) for r in rows]
 
     def close(self) -> None:
         # weakref.finalize is idempotent — calling it again after GC is a no-op.
         self._finalize()
 
-    def __enter__(self) -> "MetaIndex":
+    def __enter__(self) -> MetaIndex:
         return self
 
     def __exit__(self, *exc) -> None:

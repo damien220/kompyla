@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import warnings
 from pathlib import Path
 
 import yaml
@@ -28,11 +28,19 @@ def save_doc(doc: FetchedDoc, layout: KBLayout) -> Path:
         "url": doc.url,
         "source_type": doc.source_type,
         "fetched_at": doc.fetched_at,
-        "relevance_score": round(doc.relevance_score, 3) if doc.relevance_score is not None else None,
+        "relevance_score": round(doc.relevance_score, 3)
+        if doc.relevance_score is not None
+        else None,
         **{k: v for k, v in doc.metadata.items() if v is not None},
     }
-    frontmatter = yaml.dump(fm, default_flow_style=False, allow_unicode=True, sort_keys=False).strip()
-    body = doc.content if doc.content.startswith("#") else f"# {doc.title}\n\n{doc.content}"
+    frontmatter = yaml.dump(
+        fm, default_flow_style=False, allow_unicode=True, sort_keys=False
+    ).strip()
+    body = (
+        doc.content
+        if doc.content.startswith("#")
+        else f"# {doc.title}\n\n{doc.content}"
+    )
     text = f"---\n{frontmatter}\n---\n\n{body}\n"
 
     name = f"{slugify(doc.title)}_{content_hash(doc.content)[:8]}.md"
@@ -83,7 +91,12 @@ class RetrievalOrchestrator:
             for connector in self.connectors:
                 try:
                     fetched.extend(connector.search(q, max_results=self.max_per_source))
-                except Exception:
+                except Exception as exc:
+                    warnings.warn(
+                        f"{connector.name} search failed for {q!r}: {exc}",
+                        UserWarning,
+                        stacklevel=2,
+                    )
                     continue
 
         # Dedup

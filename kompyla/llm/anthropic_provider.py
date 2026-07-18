@@ -23,7 +23,9 @@ class AnthropicProvider(LLMProvider):
         # Anthropic has no separate json_object mode; reinforce via system prompt
         effective_system = system
         if json_mode and effective_system:
-            effective_system += "\n\nRespond with valid JSON only — no markdown, no prose."
+            effective_system += (
+                "\n\nRespond with valid JSON only — no markdown, no prose."
+            )
         elif json_mode:
             effective_system = "Respond with valid JSON only — no markdown, no prose."
 
@@ -33,4 +35,9 @@ class AnthropicProvider(LLMProvider):
             system=effective_system or anthropic.NOT_GIVEN,
             messages=[{"role": m.role, "content": m.content} for m in messages],
         )
-        return response.content[0].text
+        # response.content can include non-text blocks (thinking, tool use, ...)
+        # ahead of the text block — take the first text block, not content[0].
+        for block in response.content:
+            if block.type == "text":
+                return block.text
+        return ""

@@ -5,19 +5,19 @@ from __future__ import annotations
 from pathlib import Path
 
 
-class PDFExportNotAvailable(RuntimeError):
+class PDFExportNotAvailableError(RuntimeError):
     pass
 
 
 def html_to_pdf(html: str, out_path: Path) -> Path:
     """Render an HTML document to PDF.
 
-    Raises PDFExportNotAvailable if weasyprint is not installed.
+    Raises PDFExportNotAvailableError if weasyprint is not installed.
     """
     try:
         from weasyprint import HTML  # type: ignore
     except ImportError as exc:
-        raise PDFExportNotAvailable(
+        raise PDFExportNotAvailableError(
             "PDF export requires WeasyPrint. Install it with:\n"
             "  pip install kompyla[pdf]\n"
             "or open the generated HTML and print to PDF from your browser."

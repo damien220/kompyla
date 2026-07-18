@@ -1,11 +1,11 @@
-from .base import FetchedDoc, SourceConnector
-from .youtube import YouTubeConnector, fetch_youtube
-from .web import WebSearchConnector
 from .arxiv_source import ArxivConnector
-from .github import GitHubConnector
-from .rss import RSSConnector
+from .base import FetchedDoc, SourceConnector
 from .extractor import extract_url
+from .github import GitHubConnector
 from .orchestrator import RetrievalOrchestrator
+from .rss import RSSConnector
+from .web import WebSearchConnector
+from .youtube import YouTubeConnector, fetch_youtube
 
 __all__ = [
     "FetchedDoc",

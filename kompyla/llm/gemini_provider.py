@@ -24,7 +24,9 @@ class GeminiProvider(LLMProvider):
         contents = []
         for m in messages:
             role = "model" if m.role == "assistant" else "user"
-            contents.append(types.Content(role=role, parts=[types.Part(text=m.content)]))
+            contents.append(
+                types.Content(role=role, parts=[types.Part(text=m.content)])
+            )
 
         cfg_kwargs: dict = {"max_output_tokens": 8192}
         if system:

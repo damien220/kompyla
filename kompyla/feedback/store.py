@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 VALID_SIGNALS = frozenset(["wrong", "outdated", "excellent", "unclear"])
@@ -29,8 +29,10 @@ class FeedbackStore:
 
     def add(self, page_title: str, signal: str, note: str = "") -> None:
         if signal not in VALID_SIGNALS:
-            raise ValueError(f"signal must be one of {sorted(VALID_SIGNALS)}, got {signal!r}")
-        now = datetime.now(timezone.utc).isoformat()
+            raise ValueError(
+                f"signal must be one of {sorted(VALID_SIGNALS)}, got {signal!r}"
+            )
+        now = datetime.now(UTC).isoformat()
         self._conn.execute(
             "INSERT INTO feedback (page_title, signal, note, created_at) VALUES (?,?,?,?)",
             (page_title, signal, note or None, now),

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import feedparser
 
 from .base import FetchedDoc, SourceConnector
@@ -33,7 +35,12 @@ class RSSConnector(SourceConnector):
         for feed_url in self.feeds:
             try:
                 parsed = feedparser.parse(feed_url)
-            except Exception:
+            except Exception as exc:
+                warnings.warn(
+                    f"Failed to parse RSS feed {feed_url!r}: {exc}",
+                    UserWarning,
+                    stacklevel=2,
+                )
                 continue
 
             for entry in parsed.entries:

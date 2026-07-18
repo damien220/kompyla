@@ -3,18 +3,17 @@
 from __future__ import annotations
 
 import re
-import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
 
 from ..llm.base import LLMProvider, Message
-from ..utils.prompt_utils import sanitize_external_content
-from ..utils.text_utils import slugify, strip_frontmatter
 from ..schema.models import DomainSchema
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
+from ..utils.prompt_utils import sanitize_external_content
+from ..utils.text_utils import slugify, strip_frontmatter
 
 _PAGE_BUDGET = 8
 _PER_PAGE_CHARS = 2_000
@@ -22,9 +21,9 @@ _PER_PAGE_CHARS = 2_000
 
 def select_relevant_pages(
     question: str,
-    pages: list[sqlite3.Row],
+    pages: list[dict],
     max_pages: int = _PAGE_BUDGET,
-) -> list[sqlite3.Row]:
+) -> list[dict]:
     """Keyword-overlap ranking against page titles. Falls back to recent pages."""
     q_words = set(re.findall(r"\w+", question.lower()))
     if not q_words:
@@ -65,12 +64,12 @@ End with a "Sources:" line listing each cited [[Page Title]].\
 def _save_query_as_page(
     question: str,
     answer: str,
-    sources: list[sqlite3.Row],
+    sources: list[dict],
     layout: KBLayout,
     index: MetaIndex,
 ) -> Path:
     title = f"Q: {question.rstrip('?').strip()}"[:80]
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
     fm = {
         "title": title,
         "type": "synthesis",
@@ -81,12 +80,10 @@ def _save_query_as_page(
         "tags": ["query-feedback"],
         "question": question,
     }
-    fm_text = yaml.dump(fm, default_flow_style=False, allow_unicode=True, sort_keys=False).strip()
-    body = (
-        f"# {title}\n\n"
-        f"## Question\n\n{question}\n\n"
-        f"## Answer\n\n{answer}\n"
-    )
+    fm_text = yaml.dump(
+        fm, default_flow_style=False, allow_unicode=True, sort_keys=False
+    ).strip()
+    body = f"# {title}\n\n## Question\n\n{question}\n\n## Answer\n\n{answer}\n"
     wiki_path = layout.wiki / f"q_{slugify(question, default='query')}.md"
     wiki_path.write_text(f"---\n{fm_text}\n---\n\n{body}", encoding="utf-8")
     index.upsert_page(
@@ -136,5 +133,9 @@ def answer_question(
         system=_QA_SYSTEM,
     )
 
-    saved = _save_query_as_page(question, answer, selected, layout, index) if save_as_page else None
+    saved = (
+        _save_query_as_page(question, answer, selected, layout, index)
+        if save_as_page
+        else None
+    )
     return answer, saved

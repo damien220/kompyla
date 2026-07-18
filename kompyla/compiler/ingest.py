@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from ..storage.layout import KBLayout
 from ..storage.index import MetaIndex
+from ..storage.layout import KBLayout
 
 # Formats the compiler can process as plain text
 _TEXT_SUFFIXES = {".md", ".txt", ".rst"}

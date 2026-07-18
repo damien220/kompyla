@@ -3,24 +3,121 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
-
-import yaml
 
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 
 # Common English stop-words to exclude from term overlap
 _STOP = frozenset(
-    "the a an and or but in on at to of for with by from is are was were be been "
-    "being have has had do does did will would could should may might shall can "
-    "this that these those it its we you he she they them their our your his her "
-    "not no nor so yet both either neither each every all any few more most some "
-    "such only own same than then once here there when where why how which who whom "
-    "what about into through during before after above below between into out off "
-    "over under again further then once".split()
+    [
+        "the",
+        "a",
+        "an",
+        "and",
+        "or",
+        "but",
+        "in",
+        "on",
+        "at",
+        "to",
+        "of",
+        "for",
+        "with",
+        "by",
+        "from",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "have",
+        "has",
+        "had",
+        "do",
+        "does",
+        "did",
+        "will",
+        "would",
+        "could",
+        "should",
+        "may",
+        "might",
+        "shall",
+        "can",
+        "this",
+        "that",
+        "these",
+        "those",
+        "it",
+        "its",
+        "we",
+        "you",
+        "he",
+        "she",
+        "they",
+        "them",
+        "their",
+        "our",
+        "your",
+        "his",
+        "her",
+        "not",
+        "no",
+        "nor",
+        "so",
+        "yet",
+        "both",
+        "either",
+        "neither",
+        "each",
+        "every",
+        "all",
+        "any",
+        "few",
+        "more",
+        "most",
+        "some",
+        "such",
+        "only",
+        "own",
+        "same",
+        "than",
+        "then",
+        "once",
+        "here",
+        "there",
+        "when",
+        "where",
+        "why",
+        "how",
+        "which",
+        "who",
+        "whom",
+        "what",
+        "about",
+        "into",
+        "through",
+        "during",
+        "before",
+        "after",
+        "above",
+        "below",
+        "between",
+        "into",
+        "out",
+        "off",
+        "over",
+        "under",
+        "again",
+        "further",
+        "then",
+        "once",
+    ]
 )
 
 
@@ -82,12 +179,14 @@ def find_connections(
             if jaccard < threshold:
                 continue
             top_shared = sorted(shared, key=lambda w: -len(w))[:10]
-            results.append(CrossRefResult(
-                source_title=sp["title"],
-                target_title=tp["title"],
-                shared_terms=top_shared,
-                similarity=round(jaccard, 3),
-            ))
+            results.append(
+                CrossRefResult(
+                    source_title=sp["title"],
+                    target_title=tp["title"],
+                    shared_terms=top_shared,
+                    similarity=round(jaccard, 3),
+                )
+            )
 
     # Sort strongest connections first
     results.sort(key=lambda r: -r.similarity)
@@ -104,11 +203,11 @@ def _annotate_with_llm(results: list[CrossRefResult], llm) -> None:
 
     for r in results:
         prompt = (
-            f'Two wiki pages share overlapping topics.\n'
+            f"Two wiki pages share overlapping topics.\n"
             f'Page A: "{r.source_title}"\n'
             f'Page B: "{r.target_title}"\n'
-            f'Shared terms: {", ".join(r.shared_terms[:8])}\n\n'
-            'In one sentence, describe how these pages are related.'
+            f"Shared terms: {', '.join(r.shared_terms[:8])}\n\n"
+            "In one sentence, describe how these pages are related."
         )
         try:
             r.note = llm.chat([Message(role="user", content=prompt)]).strip()
@@ -122,7 +221,7 @@ def write_crossref_report(
     target_domain: str,
 ) -> Path:
     """Write a markdown cross-reference report to outputs/ of the source KB."""
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     slug = re.sub(r"[^a-z0-9]+", "_", target_domain.lower()).strip("_")
     out = source_layout.outputs / f"crossref_{slug}_{ts}.md"
     source_layout.outputs.mkdir(parents=True, exist_ok=True)
@@ -139,12 +238,16 @@ def write_crossref_report(
         lines.append("|---|---|---|---|")
         for r in results:
             terms_str = ", ".join(r.shared_terms[:6])
-            lines.append(f"| {r.source_title} | {r.target_title} | {r.similarity:.0%} | {terms_str} |")
+            lines.append(
+                f"| {r.source_title} | {r.target_title} | {r.similarity:.0%} | {terms_str} |"
+            )
         if any(r.note for r in results):
             lines.append("\n## Notable Connections\n")
-            for r in results:
-                if r.note:
-                    lines.append(f"- **{r.source_title}** ↔ **{r.target_title}**: {r.note}")
+            lines.extend(
+                f"- **{r.source_title}** ↔ **{r.target_title}**: {r.note}"
+                for r in results
+                if r.note
+            )
 
     out.write_text("\n".join(lines), encoding="utf-8")
     return out

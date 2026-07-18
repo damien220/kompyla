@@ -88,7 +88,9 @@ class GitHubConnector(SourceConnector):
             data = resp.json()
             if data.get("encoding") == "base64":
                 try:
-                    return base64.b64decode(data["content"]).decode("utf-8", errors="replace")
+                    return base64.b64decode(data["content"]).decode(
+                        "utf-8", errors="replace"
+                    )
                 except Exception:
                     return None
             return data.get("content")

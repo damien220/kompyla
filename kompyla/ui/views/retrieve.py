@@ -17,9 +17,9 @@ def retrieve(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> N
         st.subheader("Fetch a single URL")
         url = st.text_input("URL", placeholder="https://… or https://youtu.be/…")
         if st.button("Fetch", disabled=not url.strip()):
-            from kompyla.retriever.youtube import YouTubeConnector
             from kompyla.retriever.extractor import extract_url
             from kompyla.retriever.orchestrator import content_hash, save_doc
+            from kompyla.retriever.youtube import YouTubeConnector
 
             url = url.strip()
             is_youtube = "youtube.com" in url or "youtu.be" in url
@@ -32,7 +32,9 @@ def retrieve(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> N
                             languages=cfg.retrieval.youtube_languages
                         ).fetch_url(url)
                         if doc is None:
-                            st.error("Could not fetch transcript (disabled, missing, or invalid URL).")
+                            st.error(
+                                "Could not fetch transcript (disabled, missing, or invalid URL)."
+                            )
                             s.update(label="Failed", state="error")
                             st.stop()
                     else:
@@ -42,7 +44,9 @@ def retrieve(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> N
                             st.error("Failed to fetch or extract content from URL.")
                             s.update(label="Failed", state="error")
                             st.stop()
-                        doc = FetchedDoc(title=url, url=url, content=content, source_type="web")
+                        doc = FetchedDoc(
+                            title=url, url=url, content=content, source_type="web"
+                        )
 
                     h = content_hash(doc.content)
                     if index.find_by_hash(h):
@@ -75,20 +79,27 @@ def retrieve(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> N
         )
         all_sources = ["web", "arxiv", "github", "rss", "youtube"]
         default_sources = [s for s in cfg.retrieval.enabled_sources if s in all_sources]
-        selected_sources = st.multiselect("Sources", all_sources, default=default_sources)
-        max_results = st.slider("Max results per source", 1, 20, cfg.retrieval.max_per_source)
+        selected_sources = st.multiselect(
+            "Sources", all_sources, default=default_sources
+        )
+        max_results = st.slider(
+            "Max results per source", 1, 20, cfg.retrieval.max_per_source
+        )
         skip_relevance = st.checkbox(
             "Skip relevance filter",
             value=not cfg.retrieval.use_relevance_filter,
         )
 
         if st.button("Search", disabled=not selected_sources):
+            from kompyla.filter.relevance import RelevanceScorer
             from kompyla.retriever import (
-                WebSearchConnector, ArxivConnector, GitHubConnector,
-                RSSConnector, YouTubeConnector,
+                ArxivConnector,
+                GitHubConnector,
+                RSSConnector,
+                WebSearchConnector,
+                YouTubeConnector,
             )
             from kompyla.retriever.orchestrator import RetrievalOrchestrator
-            from kompyla.filter.relevance import RelevanceScorer
 
             rcfg = cfg.retrieval
             available = {
@@ -104,11 +115,15 @@ def retrieve(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> N
                 "youtube": YouTubeConnector(languages=rcfg.youtube_languages),
             }
             connectors = [available[s] for s in selected_sources if s in available]
-            queries = [query_input.strip()] if query_input.strip() else schema.seed_queries
+            queries = (
+                [query_input.strip()] if query_input.strip() else schema.seed_queries
+            )
             scorer = None if skip_relevance else RelevanceScorer(get_provider(cfg.llm))
 
             with st.status("Searching…", expanded=True) as s:
-                s.update(label=f"Querying {len(connectors)} source(s) with {len(queries)} quer{'y' if len(queries) == 1 else 'ies'}…")
+                s.update(
+                    label=f"Querying {len(connectors)} source(s) with {len(queries)} quer{'y' if len(queries) == 1 else 'ies'}…"
+                )
                 try:
                     orch = RetrievalOrchestrator(
                         connectors=connectors,
@@ -133,7 +148,9 @@ def retrieve(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> N
 
             if summary["saved"] > 0:
                 st.session_state["last_fetch"] = summary["saved"]
-                st.info(f"{summary['saved']} new doc(s) saved — go to **Compile** to fold them into the wiki.")
+                st.info(
+                    f"{summary['saved']} new doc(s) saved — go to **Compile** to fold them into the wiki."
+                )
                 st.cache_resource.clear()
             else:
                 st.info("No new documents saved (all filtered or already indexed).")
