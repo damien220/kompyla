@@ -85,13 +85,15 @@ def parse_llm_json(text: str, *, expect_list: bool = False) -> dict | list:
 
     # Fast path — stdlib handles valid JSON with no overhead
     try:
-        return json.loads(cleaned)
+        result = json.loads(cleaned)
     except json.JSONDecodeError:
-        pass
+        # Repair path — covers every remaining structural issue
+        result = repair_json(cleaned, return_objects=True)
 
-    # Repair path — covers every remaining structural issue
-    result = repair_json(cleaned, return_objects=True)
-
+    # Both paths funnel through the same shape guard: a syntactically valid
+    # top-level JSON value (e.g. a bare string or array) that isn't the
+    # expected container must not be handed back to a caller that indexes
+    # it as a dict/list.
     if expect_list:
         return result if isinstance(result, list) else []
     return result if isinstance(result, dict) and result else {}

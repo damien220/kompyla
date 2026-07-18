@@ -34,7 +34,9 @@ def _synth_tab(layout: KBLayout, index: MetaIndex, cfg) -> None:
     eligible = [p for p in pages if (p["confidence"] or 0) >= min_conf]
     st.caption(f"{len(eligible)} page(s) eligible at this threshold.")
 
-    pairs_per_page = st.number_input("Q&A pairs per page", min_value=1, max_value=10, value=3)
+    pairs_per_page = st.number_input(
+        "Q&A pairs per page", min_value=1, max_value=10, value=3
+    )
 
     if st.button("Generate training data", type="primary", disabled=not eligible):
         from kompyla.synth.generator import generate_training_data, save_training_data
@@ -50,7 +52,9 @@ def _synth_tab(layout: KBLayout, index: MetaIndex, cfg) -> None:
         ) as s:
             try:
                 records = generate_training_data(
-                    layout, index, llm,
+                    layout,
+                    index,
+                    llm,
                     min_confidence=min_conf,
                     pairs_per_page=int(pairs_per_page),
                 )
@@ -80,9 +84,12 @@ def _crossref_tab(layout: KBLayout, index: MetaIndex, cfg) -> None:
     threshold = st.slider("Similarity threshold (Jaccard)", 0.05, 0.5, 0.15, 0.05)
     use_llm = st.checkbox("Annotate connections with LLM notes (slower)")
 
-    if st.button("Find connections", type="primary", disabled=not target_path_str.strip()):
-        from kompyla.crossref.bridge import find_connections, write_crossref_report
+    if st.button(
+        "Find connections", type="primary", disabled=not target_path_str.strip()
+    ):
         import pandas as pd
+
+        from kompyla.crossref.bridge import find_connections, write_crossref_report
 
         target_path = Path(target_path_str.strip())
         target_layout = KBLayout(target_path)
@@ -93,7 +100,9 @@ def _crossref_tab(layout: KBLayout, index: MetaIndex, cfg) -> None:
 
         target_index = MetaIndex(target_layout.meta_db, target_layout.root)
         target_domain = (
-            yaml.safe_load(target_layout.kb_config.read_text(encoding="utf-8")).get("domain", target_path.name)
+            yaml.safe_load(target_layout.kb_config.read_text(encoding="utf-8")).get(
+                "domain", target_path.name
+            )
             if target_layout.kb_config.exists()
             else target_path.name
         )
@@ -105,8 +114,10 @@ def _crossref_tab(layout: KBLayout, index: MetaIndex, cfg) -> None:
         ) as s:
             try:
                 results = find_connections(
-                    layout, index,
-                    target_layout, target_index,
+                    layout,
+                    index,
+                    target_layout,
+                    target_index,
                     threshold=threshold,
                     llm=llm,
                 )
@@ -122,16 +133,19 @@ def _crossref_tab(layout: KBLayout, index: MetaIndex, cfg) -> None:
 
         if results:
             import pandas as pd
-            df = pd.DataFrame([
-                {
-                    "Source page": r.source_title,
-                    "Target page": r.target_title,
-                    "Similarity": f"{r.similarity:.0%}",
-                    "Shared terms": ", ".join(r.shared_terms[:6]),
-                    "Note": r.note or "",
-                }
-                for r in results
-            ])
+
+            df = pd.DataFrame(
+                [
+                    {
+                        "Source page": r.source_title,
+                        "Target page": r.target_title,
+                        "Similarity": f"{r.similarity:.0%}",
+                        "Shared terms": ", ".join(r.shared_terms[:6]),
+                        "Note": r.note or "",
+                    }
+                    for r in results
+                ]
+            )
             st.dataframe(df, use_container_width=True)
 
             st.download_button(

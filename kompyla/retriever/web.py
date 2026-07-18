@@ -21,15 +21,14 @@ import httpx
 from .base import FetchedDoc, SourceConnector
 from .extractor import extract_url
 
-
 # ---------------------------------------------------------------------------
 # Internal backend interface
 # ---------------------------------------------------------------------------
 
+
 class _SearchBackend(ABC):
     @abstractmethod
-    def search(self, query: str, max_results: int) -> list[FetchedDoc]:
-        ...
+    def search(self, query: str, max_results: int) -> list[FetchedDoc]: ...
 
 
 def _enrich(doc: FetchedDoc) -> FetchedDoc:
@@ -45,6 +44,7 @@ def _enrich(doc: FetchedDoc) -> FetchedDoc:
 # ---------------------------------------------------------------------------
 # Backend implementations
 # ---------------------------------------------------------------------------
+
 
 class _SerperBackend(_SearchBackend):
     _ENDPOINT = "https://google.serper.dev/search"
@@ -121,7 +121,7 @@ class _BraveBackend(_SearchBackend):
 class _ExaBackend(_SearchBackend):
     def __init__(self, api_key: str) -> None:
         try:
-            from exa_py import Exa  # type: ignore[import]
+            from exa_py import Exa
         except ImportError as exc:
             raise RuntimeError(
                 "exa-py is not installed. Run: pip install 'kompyla[search]'"
@@ -140,7 +140,11 @@ class _ExaBackend(_SearchBackend):
         for r in results.results:
             content = getattr(r, "text", "") or ""
             if not content.strip():
-                content = getattr(r, "highlights", [""])[0] if hasattr(r, "highlights") else ""
+                content = (
+                    getattr(r, "highlights", [""])[0]
+                    if hasattr(r, "highlights")
+                    else ""
+                )
             if not content.strip():
                 continue
             docs.append(
@@ -158,7 +162,7 @@ class _ExaBackend(_SearchBackend):
 class _SerpAPIBackend(_SearchBackend):
     def __init__(self, api_key: str) -> None:
         try:
-            from serpapi import Client  # type: ignore[import]
+            from serpapi import Client
         except ImportError as exc:
             raise RuntimeError(
                 "serpapi is not installed. Run: pip install 'kompyla[search]'"
@@ -193,11 +197,9 @@ class _SerpAPIBackend(_SearchBackend):
 class _DuckDuckGoBackend(_SearchBackend):
     def search(self, query: str, max_results: int) -> list[FetchedDoc]:
         try:
-            from duckduckgo_search import DDGS  # type: ignore[import]
+            from ddgs import DDGS
         except ImportError as exc:
-            raise RuntimeError(
-                "duckduckgo-search is not installed. Run: pip install duckduckgo-search"
-            ) from exc
+            raise RuntimeError("ddgs is not installed. Run: pip install ddgs") from exc
 
         try:
             with DDGS() as ddgs:
@@ -240,6 +242,7 @@ class _DuckDuckGoBackend(_SearchBackend):
 # ---------------------------------------------------------------------------
 # Public connector (backend is selected once at construction time)
 # ---------------------------------------------------------------------------
+
 
 class WebSearchConnector(SourceConnector):
     """Web search using the first configured API key, with DuckDuckGo fallback."""

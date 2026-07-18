@@ -31,7 +31,9 @@ class ArxivConnector(SourceConnector):
 
     def search(self, query: str, max_results: int = 10) -> list[FetchedDoc]:
         client = arxiv.Client(page_size=max_results, delay_seconds=3.0, num_retries=3)
-        search = arxiv.Search(query=query, max_results=max_results, sort_by=self.sort_by)
+        search = arxiv.Search(
+            query=query, max_results=max_results, sort_by=self.sort_by
+        )
         try:
             results = list(client.results(search))
         except Exception:

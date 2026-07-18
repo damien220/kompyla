@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 @dataclass
 class Message:
-    role: str   # "user" or "assistant"
+    role: str  # "user" or "assistant"
     content: str
 
 

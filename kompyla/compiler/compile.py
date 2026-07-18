@@ -1,18 +1,19 @@
 from __future__ import annotations
 
+import contextlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
 
 from ..llm.base import LLMProvider, Message
-from ..utils.json_utils import parse_llm_json
-from ..utils.prompt_utils import sanitize_external_content
-from ..utils.text_utils import slugify
 from ..schema.models import DomainSchema
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
+from ..utils.json_utils import parse_llm_json
+from ..utils.prompt_utils import sanitize_external_content
+from ..utils.text_utils import slugify
 
 # Characters fed to the LLM; keeps context within limits of smaller offline models
 _MAX_SOURCE_CHARS = 8_000
@@ -68,7 +69,7 @@ def _wiki_page(
     sources: list[str],
     created: str | None = None,
 ) -> str:
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
     fm: dict = {
         "title": title,
         "type": page_type,
@@ -134,6 +135,7 @@ def _existing_page_at(wiki_path: Path) -> dict | None:
     if not wiki_path.exists():
         return None
     import frontmatter as _fm
+
     post = _fm.load(wiki_path)
     return {
         "metadata": dict(post.metadata),
@@ -157,15 +159,17 @@ def compile_document(
 
     # Step 1 — first-pass compile of the new source
     response = llm.chat(
-        messages=[Message(
-            role="user",
-            content=_USER_TEMPLATE.format(
-                domain=schema.domain,
-                page_types=page_types,
-                source_path=source_rel,
-                content=sanitize_external_content(content[:_MAX_SOURCE_CHARS]),
-            ),
-        )],
+        messages=[
+            Message(
+                role="user",
+                content=_USER_TEMPLATE.format(
+                    domain=schema.domain,
+                    page_types=page_types,
+                    source_path=source_rel,
+                    content=sanitize_external_content(content[:_MAX_SOURCE_CHARS]),
+                ),
+            )
+        ],
         system=_SYSTEM,
         json_mode=True,
     )
@@ -186,11 +190,9 @@ def compile_document(
             system=_MERGE_SYSTEM,
             json_mode=True,
         )
-        try:
+        # Fall back to the first-pass output if merge JSON fails
+        with contextlib.suppress(ValueError, json.JSONDecodeError):
             data = _parse_llm_json(merge_response)
-        except (ValueError, json.JSONDecodeError):
-            # Fall back to the first-pass output if merge JSON fails
-            pass
         prior_sources = existing["metadata"].get("sources", []) or []
         merged_sources = list(dict.fromkeys([*prior_sources, source_rel]))
         created = existing["metadata"].get("created")

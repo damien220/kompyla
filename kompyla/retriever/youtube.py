@@ -60,7 +60,9 @@ def _transcript_to_markdown(video_id: str, url: str, segments) -> str:
     return "\n".join(lines)
 
 
-def _fetch_transcript(url: str, languages: list[str] | None = None) -> tuple[str, str, list[dict]]:
+def _fetch_transcript(
+    url: str, languages: list[str] | None = None
+) -> tuple[str, str, list[dict]]:
     """Return (video_id, markdown_content, raw_segments)."""
     video_id = _extract_video_id(url)
     langs = languages or ["en"]

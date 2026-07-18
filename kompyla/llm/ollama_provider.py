@@ -9,8 +9,8 @@ import ollama
 
 from .base import LLMProvider, Message
 
-_CONNECT_TIMEOUT = 10.0   # seconds to establish the TCP connection
-_WRITE_TIMEOUT   = 30.0   # seconds to send the request body
+_CONNECT_TIMEOUT = 10.0  # seconds to establish the TCP connection
+_WRITE_TIMEOUT = 30.0  # seconds to send the request body
 
 
 def _read_timeout(model_name: str) -> float:
@@ -49,7 +49,9 @@ def _read_timeout(model_name: str) -> float:
 
 
 class OllamaProvider(LLMProvider):
-    def __init__(self, model: str = "llama3.2", base_url: str = "http://localhost:11434"):
+    def __init__(
+        self, model: str = "llama3.2", base_url: str = "http://localhost:11434"
+    ):
         self._model = model
         read_t = _read_timeout(model)
         timeout = httpx.Timeout(
@@ -61,7 +63,9 @@ class OllamaProvider(LLMProvider):
         self._client = ollama.Client(host=base_url, timeout=timeout)
         parsed = urllib.parse.urlparse(base_url)
         if parsed.scheme == "http" and parsed.hostname not in (
-            "localhost", "127.0.0.1", "::1"
+            "localhost",
+            "127.0.0.1",
+            "::1",
         ):
             warnings.warn(
                 f"Ollama endpoint {base_url!r} uses plain HTTP over a non-local address. "

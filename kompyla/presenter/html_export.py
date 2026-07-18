@@ -66,11 +66,12 @@ def render_kb_html(layout: KBLayout, index: MetaIndex) -> str:
             f'<span style="color:#999">— {(p["confidence"] or 0):.0%}</span></li>'
             for p in items
         )
-        sections.append(f"<h2>{ptype.replace('_', ' ').title()}</h2>\n<ul>\n{lis}\n</ul>")
+        sections.append(
+            f"<h2>{ptype.replace('_', ' ').title()}</h2>\n<ul>\n{lis}\n</ul>"
+        )
 
     body = (
-        f'<h1>{layout.root.name} — Knowledge Base</h1>\n'
-        f'<p class="meta">{len(pages)} page(s)</p>\n'
-        + "\n".join(sections)
+        f"<h1>{layout.root.name} — Knowledge Base</h1>\n"
+        f'<p class="meta">{len(pages)} page(s)</p>\n' + "\n".join(sections)
     )
     return _PAGE_TEMPLATE.format(title=f"{layout.root.name} — KB", body=body)

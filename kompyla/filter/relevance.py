@@ -6,9 +6,9 @@ import json
 from typing import TYPE_CHECKING
 
 from ..llm.base import LLMProvider, Message
+from ..schema.models import DomainSchema
 from ..utils.json_utils import parse_llm_json
 from ..utils.prompt_utils import sanitize_external_content
-from ..schema.models import DomainSchema
 
 if TYPE_CHECKING:
     from ..retriever.base import FetchedDoc
@@ -42,7 +42,7 @@ class RelevanceScorer:
     def __init__(self, llm: LLMProvider):
         self.llm = llm
 
-    def score(self, doc: "FetchedDoc", schema: DomainSchema) -> float:
+    def score(self, doc: FetchedDoc, schema: DomainSchema) -> float:
         prompt = _TEMPLATE.format(
             domain=schema.domain,
             description=schema.description,
@@ -58,6 +58,8 @@ class RelevanceScorer:
                 json_mode=True,
             )
             data = parse_llm_json(response)
+            if not isinstance(data, dict):
+                return 0.0
             score = float(data.get("score", 0.0))
         except (json.JSONDecodeError, ValueError, RuntimeError):
             return 0.0

@@ -20,6 +20,7 @@ def stats(layout: KBLayout, index: MetaIndex) -> None:
     c4.metric("Avg confidence", f"{avg:.0%}" if pages else "—")
 
     from kompyla.presenter.charts import generate_kb_charts
+
     if st.button("Refresh charts"):
         generate_kb_charts(layout, index)
 

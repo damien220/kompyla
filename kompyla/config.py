@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _env_loaded = False
 
@@ -50,7 +51,7 @@ def load_env_once() -> None:
 
 
 class LLMConfig(BaseModel):
-    provider: str = "ollama"            # "ollama", "anthropic", "openai", "gemini", or "groq"
+    provider: str = "ollama"  # "ollama", "anthropic", "openai", "gemini", or "groq"
     model: str = "llama3.2"
     ollama_base_url: str = "http://localhost:11434"
     anthropic_api_key: SecretStr | None = None
@@ -77,35 +78,63 @@ class RetrievalConfig(BaseModel):
     youtube_languages: list[str] = Field(default_factory=lambda: ["en"])
 
 
+class _EnvOverrides(BaseSettings):
+    """Declarative view of the env vars that override `config.yaml`.
+
+    Field names double as the (case-insensitive) environment variable names,
+    so pydantic-settings binds them with no manual `os.getenv()` calls and
+    coerces `SecretStr` fields automatically. Reads only `os.environ` — `.env`
+    is loaded into it separately by `load_env_once()` before this is
+    instantiated, so no `env_file` is configured here.
+    """
+
+    model_config = SettingsConfigDict(extra="ignore")
+
+    kompyla_llm_provider: str | None = None
+    kompyla_llm_model: str | None = None
+    ollama_base_url: str | None = None
+    anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
+    serper_api_key: str | None = None
+    brave_api_key: str | None = None
+    exa_api_key: str | None = None
+    serpapi_api_key: str | None = None
+    github_token: str | None = None
+
+
 class KompylaConfig(BaseModel):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     retrieval: RetrievalConfig = Field(default_factory=RetrievalConfig)
 
     @classmethod
-    def load(cls, path: Path | None = None) -> "KompylaConfig":
-        # Reads only os.environ. `.env` is loaded once at process startup via
-        # load_env_once(); this method never touches the file itself.
+    def load(cls, path: Path | None = None) -> KompylaConfig:
+        # Reads only os.environ (via _EnvOverrides). `.env` is loaded once at
+        # process startup via load_env_once(); this method never touches the
+        # file itself.
         config_path = path or Path.home() / ".kompyla" / "config.yaml"
         data: dict = {}
         if config_path.exists():
             data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
 
         # Env vars take precedence over config file
+        env = _EnvOverrides()
         llm_data = data.setdefault("llm", {})
-        if provider := os.getenv("KOMPYLA_LLM_PROVIDER"):
-            llm_data["provider"] = provider
-        if model := os.getenv("KOMPYLA_LLM_MODEL"):
-            llm_data["model"] = model
-        if api_key := os.getenv("ANTHROPIC_API_KEY"):
-            llm_data["anthropic_api_key"] = SecretStr(api_key)
-        if api_key := os.getenv("OPENAI_API_KEY"):
-            llm_data["openai_api_key"] = SecretStr(api_key)
-        if api_key := os.getenv("GEMINI_API_KEY"):
-            llm_data["gemini_api_key"] = SecretStr(api_key)
-        if api_key := os.getenv("GROQ_API_KEY"):
-            llm_data["groq_api_key"] = SecretStr(api_key)
-        if base_url := os.getenv("OLLAMA_BASE_URL"):
-            llm_data["ollama_base_url"] = base_url
+        if env.kompyla_llm_provider:
+            llm_data["provider"] = env.kompyla_llm_provider
+        if env.kompyla_llm_model:
+            llm_data["model"] = env.kompyla_llm_model
+        if env.anthropic_api_key:
+            llm_data["anthropic_api_key"] = env.anthropic_api_key
+        if env.openai_api_key:
+            llm_data["openai_api_key"] = env.openai_api_key
+        if env.gemini_api_key:
+            llm_data["gemini_api_key"] = env.gemini_api_key
+        if env.groq_api_key:
+            llm_data["groq_api_key"] = env.groq_api_key
+        if env.ollama_base_url:
+            llm_data["ollama_base_url"] = env.ollama_base_url
 
         # Auto-detect provider from API keys when not explicitly set
         if not llm_data.get("provider"):
@@ -119,15 +148,15 @@ class KompylaConfig(BaseModel):
                 llm_data["provider"] = "groq"
 
         retr_data = data.setdefault("retrieval", {})
-        if v := os.getenv("SERPER_API_KEY"):
-            retr_data["serper_api_key"] = v
-        if v := os.getenv("BRAVE_API_KEY"):
-            retr_data["brave_api_key"] = v
-        if v := os.getenv("EXA_API_KEY"):
-            retr_data["exa_api_key"] = v
-        if v := os.getenv("SERPAPI_API_KEY"):
-            retr_data["serpapi_api_key"] = v
-        if gh := os.getenv("GITHUB_TOKEN"):
-            retr_data["github_token"] = gh
+        if env.serper_api_key:
+            retr_data["serper_api_key"] = env.serper_api_key
+        if env.brave_api_key:
+            retr_data["brave_api_key"] = env.brave_api_key
+        if env.exa_api_key:
+            retr_data["exa_api_key"] = env.exa_api_key
+        if env.serpapi_api_key:
+            retr_data["serpapi_api_key"] = env.serpapi_api_key
+        if env.github_token:
+            retr_data["github_token"] = env.github_token
 
         return cls(**data)

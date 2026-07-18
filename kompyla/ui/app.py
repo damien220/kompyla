@@ -14,17 +14,24 @@ import yaml
 
 from kompyla.config import KompylaConfig, load_env_once
 from kompyla.llm import SUPPORTED_PROVIDERS, get_provider, provider_availability
-from kompyla.schema.models import DomainSchema
 from kompyla.schema.generator import generate_schema
+from kompyla.schema.models import DomainSchema
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 from kompyla.ui.views import (
-    browse, search, ask, retrieve, compile_view,
-    maintain, export, stats, advanced,
+    advanced,
+    ask,
+    browse,
+    compile_view,
+    export,
+    maintain,
+    retrieve,
+    search,
+    stats,
 )
 
-
 # ---------- arg parsing ----------
+
 
 def _kb_path_from_args() -> Path:
     parser = argparse.ArgumentParser()
@@ -39,12 +46,15 @@ def _kb_path_from_args() -> Path:
 
 # ---------- helpers ----------
 
+
 @st.cache_resource
 def _load_kb(kb_path_str: str):
     layout = KBLayout(Path(kb_path_str))
     if not layout.schema_file.exists():
         return None
-    schema = DomainSchema(**yaml.safe_load(layout.schema_file.read_text(encoding="utf-8")))
+    schema = DomainSchema(
+        **yaml.safe_load(layout.schema_file.read_text(encoding="utf-8"))
+    )
     # The MetaIndex lives for as long as this cache entry. When the cache is
     # cleared (st.cache_resource.clear()) the old instance is dropped and its
     # weakref.finalize closes the SQLite connection — no manual teardown needed.
@@ -92,7 +102,9 @@ def _llm_sidebar(cfg) -> None:
         new_provider = st.selectbox(
             "Provider",
             providers,
-            index=providers.index(cfg.llm.provider) if cfg.llm.provider in providers else 0,
+            index=providers.index(cfg.llm.provider)
+            if cfg.llm.provider in providers
+            else 0,
         )
         # Pre-flight: only a boolean + guidance string crosses into the UI, never
         # the key itself. Switching to a provider with no key is blocked here.
@@ -108,12 +120,14 @@ def _llm_sidebar(cfg) -> None:
         if st.button("Apply", type="primary", disabled=not p_available):
             st.session_state["llm_override"] = {
                 "provider": new_provider,
-                "model": new_model.strip() or _DEFAULT_MODELS.get(new_provider, cfg.llm.model),
+                "model": new_model.strip()
+                or _DEFAULT_MODELS.get(new_provider, cfg.llm.model),
             }
             st.rerun()
 
 
 # ---------- first-run setup ----------
+
 
 def _setup_screen(kb_path: Path) -> None:
     st.title("Kompyla — First-run setup")
@@ -150,7 +164,9 @@ def _setup_screen(kb_path: Path) -> None:
         )
         return
 
-    with st.spinner(f"Generating schema for **{domain.strip()}** using `{llm.model_name}` …"):
+    with st.spinner(
+        f"Generating schema for **{domain.strip()}** using `{llm.model_name}` …"
+    ):
         try:
             layout = KBLayout(kb_path)
             layout.create()
@@ -179,6 +195,7 @@ def _setup_screen(kb_path: Path) -> None:
 
 # ---------- main ----------
 
+
 def main() -> None:
     # This Streamlit process is the server-side entry point; load .env here once
     # so keys live in-process and are never sent to the browser.
@@ -187,7 +204,9 @@ def main() -> None:
     loaded = _load_kb(str(kb_path))
 
     if loaded is None:
-        st.set_page_config(page_title="Kompyla — Setup", layout="centered", page_icon=None)
+        st.set_page_config(
+            page_title="Kompyla — Setup", layout="centered", page_icon=None
+        )
         _setup_screen(kb_path)
         return
 
@@ -204,7 +223,17 @@ def main() -> None:
 
     page = st.sidebar.radio(
         "View",
-        ["Browse", "Search", "Ask", "Retrieve", "Compile", "Maintain", "Export", "Stats", "Advanced"],
+        [
+            "Browse",
+            "Search",
+            "Ask",
+            "Retrieve",
+            "Compile",
+            "Maintain",
+            "Export",
+            "Stats",
+            "Advanced",
+        ],
     )
 
     if page == "Browse":

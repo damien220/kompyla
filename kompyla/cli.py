@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
 import typer
 import yaml
@@ -36,8 +35,11 @@ def _bootstrap() -> None:
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _load_schema(layout: KBLayout) -> DomainSchema:
-    return DomainSchema(**yaml.safe_load(layout.schema_file.read_text(encoding="utf-8")))
+    return DomainSchema(
+        **yaml.safe_load(layout.schema_file.read_text(encoding="utf-8"))
+    )
 
 
 def _require_kb(layout: KBLayout) -> None:
@@ -52,21 +54,24 @@ def _require_kb(layout: KBLayout) -> None:
 def _build_connectors(cfg: RetrievalConfig, only: list[str] | None = None):
     """Instantiate the source connectors selected in config (intersected with `only`)."""
     from .retriever import (
-        WebSearchConnector, ArxivConnector, GitHubConnector,
-        RSSConnector, YouTubeConnector,
+        ArxivConnector,
+        GitHubConnector,
+        RSSConnector,
+        WebSearchConnector,
+        YouTubeConnector,
     )
 
     requested = only or cfg.enabled_sources
     available: dict[str, object] = {
-        "web":     WebSearchConnector(
-                       serper_api_key=cfg.serper_api_key,
-                       brave_api_key=cfg.brave_api_key,
-                       exa_api_key=cfg.exa_api_key,
-                       serpapi_api_key=cfg.serpapi_api_key,
-                   ),
-        "arxiv":   ArxivConnector(),
-        "github":  GitHubConnector(token=cfg.github_token),
-        "rss":     RSSConnector(feeds=cfg.rss_feeds),
+        "web": WebSearchConnector(
+            serper_api_key=cfg.serper_api_key,
+            brave_api_key=cfg.brave_api_key,
+            exa_api_key=cfg.exa_api_key,
+            serpapi_api_key=cfg.serpapi_api_key,
+        ),
+        "arxiv": ArxivConnector(),
+        "github": GitHubConnector(token=cfg.github_token),
+        "rss": RSSConnector(feeds=cfg.rss_feeds),
         "youtube": YouTubeConnector(languages=cfg.youtube_languages),
     }
     return [available[name] for name in requested if name in available]
@@ -76,10 +81,13 @@ def _build_connectors(cfg: RetrievalConfig, only: list[str] | None = None):
 # Commands — Phase 1
 # ---------------------------------------------------------------------------
 
+
 @app.command()
 def init(
     domain: str = typer.Argument(..., help="Research domain, e.g. 'electric vehicles'"),
-    path: Optional[Path] = typer.Option(None, "--path", "-p", help="KB root directory (default: ./<domain-slug>)"),
+    path: Path | None = typer.Option(
+        None, "--path", "-p", help="KB root directory (default: ./<domain-slug>)"
+    ),
 ) -> None:
     """Scaffold a new knowledge base and generate its domain schema."""
     slug = domain.lower().replace(" ", "_")
@@ -90,8 +98,15 @@ def init(
     cfg = KompylaConfig.load()
     llm = get_provider(cfg.llm)
 
-    console.print(f"Generating schema for [bold]{domain}[/bold] using [cyan]{llm.model_name}[/cyan]...")
-    with Progress(SpinnerColumn(), TextColumn("{task.description}"), console=console, transient=True) as p:
+    console.print(
+        f"Generating schema for [bold]{domain}[/bold] using [cyan]{llm.model_name}[/cyan]..."
+    )
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("{task.description}"),
+        console=console,
+        transient=True,
+    ) as p:
         p.add_task("Calling LLM...")
         schema = generate_schema(domain, llm)
 
@@ -116,13 +131,15 @@ def init(
 
 @app.command()
 def compile(
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k", help="KB root (default: current directory)"),
+    kb_path: Path | None = typer.Option(
+        None, "--kb", "-k", help="KB root (default: current directory)"
+    ),
 ) -> None:
     """Compile all new raw/ documents into wiki/ pages."""
     # Imported here (not at module top) so the compiler pipeline and schema
     # models are only loaded for `kompyla compile`, not every command.
-    from .compiler.ingest import ingest_raw
     from .compiler.compile import compile_document
+    from .compiler.ingest import ingest_raw
     from .compiler.linker import rebuild_master_index
 
     layout = KBLayout(kb_path or Path.cwd())
@@ -169,7 +186,9 @@ def compile(
 
 @app.command()
 def status(
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k", help="KB root (default: current directory)"),
+    kb_path: Path | None = typer.Option(
+        None, "--kb", "-k", help="KB root (default: current directory)"
+    ),
 ) -> None:
     """Show a summary of the knowledge base state."""
     layout = KBLayout(kb_path or Path.cwd())
@@ -181,11 +200,15 @@ def status(
     pending = index.pending_raw_docs()
     by_source: dict[str, int] = {}
     for row in all_raw:
-        by_source[row["source_type"] or "manual"] = by_source.get(row["source_type"] or "manual", 0) + 1
+        by_source[row["source_type"] or "manual"] = (
+            by_source.get(row["source_type"] or "manual", 0) + 1
+        )
     index.close()
 
     avg_conf = sum(p["confidence"] for p in pages) / len(pages) if pages else 0.0
-    domain = yaml.safe_load(layout.kb_config.read_text(encoding="utf-8")).get("domain", "—")
+    domain = yaml.safe_load(layout.kb_config.read_text(encoding="utf-8")).get(
+        "domain", "—"
+    )
 
     table = Table(show_header=False, box=None, padding=(0, 2))
     table.add_row("[bold]KB root[/bold]", str(layout.root))
@@ -205,19 +228,30 @@ def status(
 # Commands — Phase 2
 # ---------------------------------------------------------------------------
 
+
 @app.command()
 def search(
-    query: Optional[str] = typer.Argument(None, help="Search query. Default: use schema seed_queries."),
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k", help="KB root"),
-    sources: Optional[str] = typer.Option(None, "--sources", "-s", help="Comma-separated subset, e.g. 'web,arxiv'"),
-    max_per_source: int = typer.Option(0, "--max", "-n", help="Max results per source (0 = config default)"),
-    min_relevance: float = typer.Option(-1.0, "--min-relevance", help="Override config (0–1; -1 = use config)"),
-    no_filter: bool = typer.Option(False, "--no-filter", help="Skip the LLM relevance filter"),
+    query: str | None = typer.Argument(
+        None, help="Search query. Default: use schema seed_queries."
+    ),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k", help="KB root"),
+    sources: str | None = typer.Option(
+        None, "--sources", "-s", help="Comma-separated subset, e.g. 'web,arxiv'"
+    ),
+    max_per_source: int = typer.Option(
+        0, "--max", "-n", help="Max results per source (0 = config default)"
+    ),
+    min_relevance: float = typer.Option(
+        -1.0, "--min-relevance", help="Override config (0–1; -1 = use config)"
+    ),
+    no_filter: bool = typer.Option(
+        False, "--no-filter", help="Skip the LLM relevance filter"
+    ),
 ) -> None:
     """Run the retrieval orchestrator: search sources, dedup, score, save to raw/."""
-    from .retriever.orchestrator import RetrievalOrchestrator
-    from .filter.relevance import RelevanceScorer
     from .filter.dedup import Deduplicator
+    from .filter.relevance import RelevanceScorer
+    from .retriever.orchestrator import RetrievalOrchestrator
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
@@ -228,7 +262,9 @@ def search(
     only = [s.strip() for s in sources.split(",")] if sources else None
     connectors = _build_connectors(cfg.retrieval, only=only)
     if not connectors:
-        console.print("[red]No connectors enabled or available.[/red] Configure retrieval in ~/.kompyla/config.yaml.")
+        console.print(
+            "[red]No connectors enabled or available.[/red] Configure retrieval in ~/.kompyla/config.yaml."
+        )
         raise typer.Exit(1)
 
     use_filter = (not no_filter) and cfg.retrieval.use_relevance_filter
@@ -241,7 +277,9 @@ def search(
         index=index,
         relevance_scorer=scorer,
         deduplicator=dedup,
-        min_relevance=min_relevance if min_relevance >= 0 else cfg.retrieval.min_relevance,
+        min_relevance=min_relevance
+        if min_relevance >= 0
+        else cfg.retrieval.min_relevance,
         max_per_source=max_per_source or cfg.retrieval.max_per_source,
     )
 
@@ -271,13 +309,13 @@ def search(
 @app.command()
 def fetch(
     url: str = typer.Argument(..., help="URL to fetch (YouTube, web page, etc.)"),
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k", help="KB root"),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k", help="KB root"),
 ) -> None:
     """Fetch a single URL and save it to raw/ as markdown."""
-    from .retriever.youtube import YouTubeConnector
+    from .retriever.base import FetchedDoc
     from .retriever.extractor import extract_url
     from .retriever.orchestrator import content_hash, save_doc
-    from .retriever.base import FetchedDoc
+    from .retriever.youtube import YouTubeConnector
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
@@ -290,7 +328,9 @@ def fetch(
         console.print(f"Fetching YouTube transcript for [cyan]{url}[/cyan]...")
         doc = YouTubeConnector(languages=cfg.retrieval.youtube_languages).fetch_url(url)
         if doc is None:
-            console.print("[red]Could not fetch transcript (disabled, missing, or invalid URL).[/red]")
+            console.print(
+                "[red]Could not fetch transcript (disabled, missing, or invalid URL).[/red]"
+            )
             raise typer.Exit(1)
     else:
         console.print(f"Extracting [cyan]{url}[/cyan]...")
@@ -299,12 +339,17 @@ def fetch(
             console.print("[red]Failed to fetch or extract content.[/red]")
             raise typer.Exit(1)
         doc = FetchedDoc(
-            title=url, url=url, content=content, source_type="web",
+            title=url,
+            url=url,
+            content=content,
+            source_type="web",
         )
 
     h = content_hash(doc.content)
     if index.find_by_hash(h):
-        console.print("[yellow]Already in raw/ (content hash match) — skipped.[/yellow]")
+        console.print(
+            "[yellow]Already in raw/ (content hash match) — skipped.[/yellow]"
+        )
         index.close()
         return
 
@@ -324,9 +369,13 @@ def fetch(
 
 @app.command()
 def query(
-    question: str = typer.Argument(..., help="Natural-language question to ask the wiki"),
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
-    save: bool = typer.Option(False, "--save", help="File the answer back into the wiki as a synthesis page"),
+    question: str = typer.Argument(
+        ..., help="Natural-language question to ask the wiki"
+    ),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
+    save: bool = typer.Option(
+        False, "--save", help="File the answer back into the wiki as a synthesis page"
+    ),
 ) -> None:
     """Ask a question against the wiki; optionally save the answer as a new page."""
     from .query.qa import answer_question
@@ -339,19 +388,27 @@ def query(
     llm = get_provider(cfg.llm)
 
     console.print(f"Answering with [cyan]{llm.model_name}[/cyan]...\n")
-    answer, saved = answer_question(question, layout, index, schema, llm, save_as_page=save)
+    answer, saved = answer_question(
+        question, layout, index, schema, llm, save_as_page=save
+    )
     index.close()
 
     console.print(answer)
     if saved:
-        console.print(f"\n[green]Filed as wiki page →[/green] {saved.relative_to(layout.root)}")
+        console.print(
+            f"\n[green]Filed as wiki page →[/green] {saved.relative_to(layout.root)}"
+        )
 
 
 @app.command()
 def lint(
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
-    stale_days: int = typer.Option(180, "--stale-days", help="Pages older than this are flagged stale"),
-    conf_threshold: float = typer.Option(0.6, "--conf-threshold", help="Pages below this confidence are flagged"),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
+    stale_days: int = typer.Option(
+        180, "--stale-days", help="Pages older than this are flagged stale"
+    ),
+    conf_threshold: float = typer.Option(
+        0.6, "--conf-threshold", help="Pages below this confidence are flagged"
+    ),
 ) -> None:
     """Run health checks (broken links, stale, low-confidence, orphan pages)."""
     from .evolver.lint import lint_kb
@@ -369,9 +426,13 @@ def lint(
 
 @app.command()
 def gaps(
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
-    no_llm: bool = typer.Option(False, "--no-llm", help="Skip LLM-suggested topic gaps; only broken links"),
-    auto_fill: bool = typer.Option(False, "--auto-fill", help="Run retrieval orchestrator on detected gaps"),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
+    no_llm: bool = typer.Option(
+        False, "--no-llm", help="Skip LLM-suggested topic gaps; only broken links"
+    ),
+    auto_fill: bool = typer.Option(
+        False, "--auto-fill", help="Run retrieval orchestrator on detected gaps"
+    ),
 ) -> None:
     """Detect knowledge gaps; optionally fill them via the retrieval orchestrator."""
     from .evolver.gaps import detect_gaps
@@ -403,9 +464,9 @@ def gaps(
             console.print(f"  - {q}")
 
     if auto_fill and (broken or topics):
-        from .retriever.orchestrator import RetrievalOrchestrator
-        from .filter.relevance import RelevanceScorer
         from .filter.dedup import Deduplicator
+        from .filter.relevance import RelevanceScorer
+        from .retriever.orchestrator import RetrievalOrchestrator
 
         connectors = _build_connectors(cfg.retrieval)
         if not connectors:
@@ -413,35 +474,55 @@ def gaps(
             index.close()
             raise typer.Exit(1)
 
-        scorer = RelevanceScorer(get_provider(cfg.llm)) if cfg.retrieval.use_relevance_filter else None
+        scorer = (
+            RelevanceScorer(get_provider(cfg.llm))
+            if cfg.retrieval.use_relevance_filter
+            else None
+        )
         orch = RetrievalOrchestrator(
-            connectors=connectors, layout=layout, index=index,
-            relevance_scorer=scorer, deduplicator=Deduplicator(),
+            connectors=connectors,
+            layout=layout,
+            index=index,
+            relevance_scorer=scorer,
+            deduplicator=Deduplicator(),
             min_relevance=cfg.retrieval.min_relevance,
             max_per_source=cfg.retrieval.max_per_source,
         )
         all_queries = list(dict.fromkeys(broken + topics))
-        console.print(f"\n[cyan]Auto-filling[/cyan] with {len(all_queries)} query/queries...")
+        console.print(
+            f"\n[cyan]Auto-filling[/cyan] with {len(all_queries)} query/queries..."
+        )
         summary = orch.search(all_queries, schema=schema)
-        console.print(f"[green]Saved {summary['saved']} new doc(s) to raw/[/green] — run `kompyla compile`.")
+        console.print(
+            f"[green]Saved {summary['saved']} new doc(s) to raw/[/green] — run `kompyla compile`."
+        )
 
     index.close()
 
 
 @app.command()
 def export(
-    title: Optional[str] = typer.Argument(None, help="Wiki page title (omit with --all)"),
-    fmt: str = typer.Option("html", "--format", "-f", help="md | html | docx | pptx | pdf | marp"),
-    all_pages: bool = typer.Option(False, "--all", help="Export the whole KB instead of one page"),
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
-    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Output path"),
+    title: str | None = typer.Argument(None, help="Wiki page title (omit with --all)"),
+    fmt: str = typer.Option(
+        "html", "--format", "-f", help="md | html | docx | pptx | pdf | marp"
+    ),
+    all_pages: bool = typer.Option(
+        False, "--all", help="Export the whole KB instead of one page"
+    ),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
+    out: Path | None = typer.Option(None, "--out", "-o", help="Output path"),
 ) -> None:
     """Export a wiki page (or the whole KB) to md / html / docx / pptx / pdf / marp."""
     from .presenter import (
-        bundle_kb_markdown, render_kb_html, render_page_html,
-        md_to_docx, md_to_pptx, page_to_marp, render_marp_html, html_to_pdf,
+        bundle_kb_markdown,
+        html_to_pdf,
+        md_to_docx,
+        md_to_pptx,
+        page_to_marp,
+        render_kb_html,
+        render_page_html,
     )
-    from .presenter.pdf_export import PDFExportNotAvailable
+    from .presenter.pdf_export import PDFExportNotAvailableError
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
@@ -473,7 +554,9 @@ def export(
         return
 
     # Single page
-    page = next((p for p in index.all_pages() if p["title"].lower() == title.lower()), None)
+    page = next(
+        (p for p in index.all_pages() if p["title"].lower() == title.lower()), None
+    )
     index.close()
     if not page:
         console.print(f"[red]Page not found:[/red] {title}")
@@ -505,9 +588,9 @@ def export(
         else:
             console.print(f"[red]Unknown format:[/red] {fmt}")
             raise typer.Exit(1)
-    except PDFExportNotAvailable as exc:
+    except PDFExportNotAvailableError as exc:
         console.print(f"[red]{exc}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from exc
 
     console.print(f"[green]Exported →[/green] {target.relative_to(layout.root)}")
 
@@ -515,8 +598,10 @@ def export(
 @app.command()
 def slides(
     title: str = typer.Argument(..., help="Wiki page title"),
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
-    html: bool = typer.Option(False, "--html", help="Also render an HTML deck (printable)"),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
+    html: bool = typer.Option(
+        False, "--html", help="Also render an HTML deck (printable)"
+    ),
 ) -> None:
     """Generate a Marp markdown slide deck from a wiki page."""
     from .presenter.slides import page_to_marp, render_marp_html
@@ -524,7 +609,9 @@ def slides(
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
     index = MetaIndex(layout.meta_db, layout.root)
-    page = next((p for p in index.all_pages() if p["title"].lower() == title.lower()), None)
+    page = next(
+        (p for p in index.all_pages() if p["title"].lower() == title.lower()), None
+    )
     index.close()
     if not page:
         console.print(f"[red]Page not found:[/red] {title}")
@@ -545,7 +632,7 @@ def slides(
 
 @app.command()
 def chart(
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
 ) -> None:
     """Generate KB statistics charts (PNG) under outputs/charts/."""
     from .presenter.charts import generate_kb_charts
@@ -565,7 +652,7 @@ def chart(
 
 @app.command()
 def serve(
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
     port: int = typer.Option(8501, "--port", "-p"),
     host: str = typer.Option(
         "127.0.0.1",
@@ -577,6 +664,7 @@ def serve(
     import os
     import subprocess
     import sys
+
     from . import ui
 
     layout = KBLayout(kb_path or Path.cwd())
@@ -588,13 +676,23 @@ def serve(
 
     display_host = "localhost" if host == "127.0.0.1" else host
     cmd = [
-        sys.executable, "-m", "streamlit", "run", str(app_path),
-        "--server.port", str(port),
-        "--server.address", host,
-        "--server.headless", "true",
-        "--browser.gatherUsageStats", "false",
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(app_path),
+        "--server.port",
+        str(port),
+        "--server.address",
+        host,
+        "--server.headless",
+        "true",
+        "--browser.gatherUsageStats",
+        "false",
     ]
-    console.print(f"Starting Streamlit on [cyan]http://{display_host}:{port}[/cyan] for KB at {layout.root}")
+    console.print(
+        f"Starting Streamlit on [cyan]http://{display_host}:{port}[/cyan] for KB at {layout.root}"
+    )
     subprocess.run(cmd, env=env)
 
 
@@ -602,22 +700,28 @@ def serve(
 # Commands — Phase 5
 # ---------------------------------------------------------------------------
 
+
 @app.command()
 def schedule(
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
     enable: bool = typer.Option(False, "--enable", help="Enable scheduled runs"),
     disable: bool = typer.Option(False, "--disable", help="Disable scheduled runs"),
-    interval: int = typer.Option(0, "--interval", help="Interval in hours (0 = keep current)"),
-    run_now: bool = typer.Option(False, "--run-now", help="Execute one cycle immediately"),
-    daemon: bool = typer.Option(False, "--daemon", help="Loop forever, running when due"),
+    interval: int = typer.Option(
+        0, "--interval", help="Interval in hours (0 = keep current)"
+    ),
+    run_now: bool = typer.Option(
+        False, "--run-now", help="Execute one cycle immediately"
+    ),
+    daemon: bool = typer.Option(
+        False, "--daemon", help="Loop forever, running when due"
+    ),
     status: bool = typer.Option(False, "--status", help="Show current schedule config"),
 ) -> None:
     """Configure and run the periodic research-and-compile cycle."""
     import time
-    import yaml as _yaml
 
-    from .scheduler.schedule import is_due, load_schedule, mark_ran, save_schedule
     from .scheduler.runner import run_cycle
+    from .scheduler.schedule import is_due, load_schedule, mark_ran, save_schedule
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
@@ -687,15 +791,22 @@ def schedule(
 
 @app.command()
 def crossref(
-    target_kb: Path = typer.Option(..., "--kb-target", help="Path to the other KB to compare against"),
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
-    threshold: float = typer.Option(0.15, "--threshold", "-t", help="Minimum Jaccard similarity (0–1)"),
-    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Output report path"),
-    use_llm: bool = typer.Option(False, "--llm", help="Annotate connections with LLM notes"),
+    target_kb: Path = typer.Option(
+        ..., "--kb-target", help="Path to the other KB to compare against"
+    ),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
+    threshold: float = typer.Option(
+        0.15, "--threshold", "-t", help="Minimum Jaccard similarity (0–1)"
+    ),
+    out: Path | None = typer.Option(None, "--out", "-o", help="Output report path"),
+    use_llm: bool = typer.Option(
+        False, "--llm", help="Annotate connections with LLM notes"
+    ),
 ) -> None:
     """Find shared topics between this KB and another KB."""
-    from .crossref.bridge import find_connections, write_crossref_report
     import yaml as _yaml
+
+    from .crossref.bridge import find_connections, write_crossref_report
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
@@ -709,15 +820,21 @@ def crossref(
     cfg = KompylaConfig.load()
 
     llm = get_provider(cfg.llm) if use_llm else None
-    target_domain = _yaml.safe_load(target_layout.kb_config.read_text(encoding="utf-8")).get("domain", target_kb.name)
+    target_domain = _yaml.safe_load(
+        target_layout.kb_config.read_text(encoding="utf-8")
+    ).get("domain", target_kb.name)
 
     console.print(
         f"Cross-referencing [cyan]{layout.root.name}[/cyan] ↔ [cyan]{target_domain}[/cyan] "
         f"(threshold={threshold:.0%})…"
     )
     results = find_connections(
-        layout, index, target_layout, target_index,
-        threshold=threshold, llm=llm,
+        layout,
+        index,
+        target_layout,
+        target_index,
+        threshold=threshold,
+        llm=llm,
     )
     index.close()
     target_index.close()
@@ -727,31 +844,43 @@ def crossref(
         report = out or None
         if report:
             from .crossref.bridge import write_crossref_report as _write
+
             report = _write(results, layout, target_domain)
             if out:
                 import shutil
+
                 shutil.copy(report, out)
                 report = out
         else:
             report = write_crossref_report(results, layout, target_domain)
         console.print(f"[green]Report →[/green] {report}")
         for r in results[:10]:
-            console.print(f"  {r.source_title!r} ↔ {r.target_title!r}  ({r.similarity:.0%})")
+            console.print(
+                f"  {r.source_title!r} ↔ {r.target_title!r}  ({r.similarity:.0%})"
+            )
 
 
 @app.command()
 def feedback(
-    title: Optional[str] = typer.Argument(None, help="Wiki page title to give feedback on"),
-    signal: Optional[str] = typer.Option(None, "--signal", "-s",
-        help="Feedback signal: wrong | outdated | excellent | unclear"),
+    title: str | None = typer.Argument(
+        None, help="Wiki page title to give feedback on"
+    ),
+    signal: str | None = typer.Option(
+        None,
+        "--signal",
+        "-s",
+        help="Feedback signal: wrong | outdated | excellent | unclear",
+    ),
     note: str = typer.Option("", "--note", "-n", help="Optional free-text note"),
     list_all: bool = typer.Option(False, "--list", help="List all stored feedback"),
-    apply: bool = typer.Option(False, "--apply", help="Apply feedback deltas to confidence scores"),
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
+    apply: bool = typer.Option(
+        False, "--apply", help="Apply feedback deltas to confidence scores"
+    ),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
 ) -> None:
     """Record user feedback on wiki pages and optionally apply it to confidence scores."""
-    from .feedback.store import FeedbackStore, VALID_SIGNALS
     from .feedback.apply import apply_feedback as _apply
+    from .feedback.store import VALID_SIGNALS, FeedbackStore
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
@@ -764,7 +893,9 @@ def feedback(
         else:
             table = Table("Page", "Signal", "Note", "Date", box=None)
             for r in rows[:50]:
-                table.add_row(r["page_title"], r["signal"], r["note"] or "", r["created_at"][:10])
+                table.add_row(
+                    r["page_title"], r["signal"], r["note"] or "", r["created_at"][:10]
+                )
             console.print(table)
         store.close()
         return
@@ -785,12 +916,16 @@ def feedback(
         return
 
     if not title or not signal:
-        console.print("[red]Provide a page title and --signal (wrong|outdated|excellent|unclear).[/red]")
+        console.print(
+            "[red]Provide a page title and --signal (wrong|outdated|excellent|unclear).[/red]"
+        )
         store.close()
         raise typer.Exit(1)
 
     if signal not in VALID_SIGNALS:
-        console.print(f"[red]--signal must be one of: {', '.join(sorted(VALID_SIGNALS))}[/red]")
+        console.print(
+            f"[red]--signal must be one of: {', '.join(sorted(VALID_SIGNALS))}[/red]"
+        )
         store.close()
         raise typer.Exit(1)
 
@@ -799,13 +934,15 @@ def feedback(
     console.print(f"[green]Feedback recorded:[/green] {title!r} → {signal}")
     if note:
         console.print(f"  Note: {note}")
-    console.print("Run [bold]kompyla feedback --apply[/bold] to update confidence scores.")
+    console.print(
+        "Run [bold]kompyla feedback --apply[/bold] to update confidence scores."
+    )
 
 
 @app.command()
 def synth(
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k"),
-    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Output JSONL path"),
+    kb_path: Path | None = typer.Option(None, "--kb", "-k"),
+    out: Path | None = typer.Option(None, "--out", "-o", help="Output JSONL path"),
     min_conf: float = typer.Option(0.7, "--min-conf", help="Minimum page confidence"),
     pairs: int = typer.Option(3, "--pairs", "-n", help="Q&A pairs per page"),
 ) -> None:
@@ -828,26 +965,40 @@ def synth(
         f"Generating {pairs} Q&A pair(s) per page across "
         f"[bold]{len(pages)}[/bold] pages using [cyan]{llm.model_name}[/cyan]…"
     )
-    with Progress(SpinnerColumn(), TextColumn("{task.description}"), console=console, transient=True) as prog:
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("{task.description}"),
+        console=console,
+        transient=True,
+    ) as prog:
         prog.add_task("Generating…")
-        records = generate_training_data(layout, index, llm, min_confidence=min_conf, pairs_per_page=pairs)
+        records = generate_training_data(
+            layout, index, llm, min_confidence=min_conf, pairs_per_page=pairs
+        )
 
     index.close()
     layout.outputs.mkdir(parents=True, exist_ok=True)
     target = out or layout.outputs / "training_data.jsonl"
     save_training_data(records, target)
-    console.print(f"[green]Saved {len(records)} record(s) →[/green] {target.relative_to(layout.root)}")
+    console.print(
+        f"[green]Saved {len(records)} record(s) →[/green] {target.relative_to(layout.root)}"
+    )
 
 
 @app.command("add-youtube")
 def add_youtube(
     url: str = typer.Argument(..., help="YouTube video URL"),
-    kb_path: Optional[Path] = typer.Option(None, "--kb", "-k", help="KB root (default: current directory)"),
-    language: list[str] = typer.Option(["en"], "--lang", "-l", help="Transcript language code(s), in priority order"),
+    kb_path: Path | None = typer.Option(
+        None, "--kb", "-k", help="KB root (default: current directory)"
+    ),
+    language: list[str] = typer.Option(
+        ["en"], "--lang", "-l", help="Transcript language code(s), in priority order"
+    ),
 ) -> None:
     """Fetch a YouTube transcript and drop it into raw/ for compilation."""
-    from .retriever.youtube import fetch_youtube
     from youtube_transcript_api._errors import NoTranscriptFound, TranscriptsDisabled
+
+    from .retriever.youtube import fetch_youtube
 
     layout = KBLayout(kb_path or Path.cwd())
     _require_kb(layout)
@@ -855,18 +1006,18 @@ def add_youtube(
     console.print(f"Fetching transcript for [cyan]{url}[/cyan]...")
     try:
         out = fetch_youtube(url, layout.raw, languages=language)
-    except TranscriptsDisabled:
+    except TranscriptsDisabled as exc:
         console.print("[red]Transcripts are disabled for this video.[/red]")
-        raise typer.Exit(1)
-    except NoTranscriptFound:
+        raise typer.Exit(1) from exc
+    except NoTranscriptFound as exc:
         console.print(
             f"[red]No transcript found[/red] in languages: {language}. "
             "Try --lang with a different language code."
         )
-        raise typer.Exit(1)
+        raise typer.Exit(1) from exc
     except ValueError as exc:
         console.print(f"[red]Invalid URL:[/red] {exc}")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from exc
 
     console.print(f"[green]Saved →[/green] {out.relative_to(layout.root)}")
     console.print("Run [bold]kompyla compile[/bold] to add it to the wiki.")

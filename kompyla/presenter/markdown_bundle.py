@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ..storage.index import MetaIndex
@@ -13,7 +13,7 @@ from ..utils.text_utils import strip_frontmatter
 def bundle_kb_markdown(layout: KBLayout, index: MetaIndex) -> str:
     """Concatenate all wiki pages into one markdown document with a TOC."""
     pages = index.all_pages()
-    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    ts = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     parts = [
         f"# {layout.root.name} — Knowledge Base Bundle",

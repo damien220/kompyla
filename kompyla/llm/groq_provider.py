@@ -4,7 +4,9 @@ from .base import LLMProvider, Message
 
 
 class GroqProvider(LLMProvider):
-    def __init__(self, model: str = "llama-3.3-70b-versatile", api_key: str | None = None):
+    def __init__(
+        self, model: str = "llama-3.3-70b-versatile", api_key: str | None = None
+    ):
         try:
             from groq import Groq
         except ImportError as exc:

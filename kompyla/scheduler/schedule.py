@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import UTC, datetime
 
 import yaml
 
@@ -11,7 +10,7 @@ from kompyla.storage.layout import KBLayout
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def load_schedule(layout: KBLayout) -> dict:
@@ -29,7 +28,9 @@ def save_schedule(layout: KBLayout, sched: dict) -> None:
     if layout.kb_config.exists():
         data = yaml.safe_load(layout.kb_config.read_text(encoding="utf-8")) or {}
     data["schedule"] = sched
-    layout.kb_config.write_text(yaml.dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    layout.kb_config.write_text(
+        yaml.dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
 
 
 def is_due(sched: dict) -> bool:
@@ -41,7 +42,7 @@ def is_due(sched: dict) -> bool:
         return True
     interval_seconds = sched.get("interval_hours", 24) * 3600
     last_dt = datetime.fromisoformat(last)
-    elapsed = (datetime.now(timezone.utc) - last_dt).total_seconds()
+    elapsed = (datetime.now(UTC) - last_dt).total_seconds()
     return elapsed >= interval_seconds
 
 

@@ -48,7 +48,9 @@ def run_cycle(
 
             connectors = _build_connectors(cfg)
             if connectors:
-                scorer = RelevanceScorer(llm) if cfg.retrieval.use_relevance_filter else None
+                scorer = (
+                    RelevanceScorer(llm) if cfg.retrieval.use_relevance_filter else None
+                )
                 orch = RetrievalOrchestrator(
                     connectors=connectors,
                     layout=layout,
@@ -93,7 +95,9 @@ def run_cycle(
     if run_gaps:
         try:
             gaps_result = detect_gaps(layout, index, schema, llm)
-            all_gaps = gaps_result.get("broken_link_queries", []) + gaps_result.get("topic_gap_queries", [])
+            all_gaps = gaps_result.get("broken_link_queries", []) + gaps_result.get(
+                "topic_gap_queries", []
+            )
             summary["gap_queries"] = len(all_gaps)
         except Exception as exc:
             summary["errors"].append(f"gaps: {exc}")
@@ -117,9 +121,11 @@ def _build_connectors(cfg: KompylaConfig) -> list:
             exa_api_key=cfg.retrieval.exa_api_key,
             serpapi_api_key=cfg.retrieval.serpapi_api_key,
         ),
-        "arxiv":   ArxivConnector(),
-        "github":  GitHubConnector(token=cfg.retrieval.github_token),
-        "rss":     RSSConnector(feeds=cfg.retrieval.rss_feeds),
+        "arxiv": ArxivConnector(),
+        "github": GitHubConnector(token=cfg.retrieval.github_token),
+        "rss": RSSConnector(feeds=cfg.retrieval.rss_feeds),
         "youtube": YouTubeConnector(languages=cfg.retrieval.youtube_languages),
     }
-    return [available[name] for name in cfg.retrieval.enabled_sources if name in available]
+    return [
+        available[name] for name in cfg.retrieval.enabled_sources if name in available
+    ]

@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import json
-import re
-from datetime import datetime, timezone
+import warnings
 from pathlib import Path
 
 from kompyla.llm.base import Message
+from kompyla.storage.index import MetaIndex
+from kompyla.storage.layout import KBLayout
 from kompyla.utils.json_utils import parse_llm_json
 from kompyla.utils.prompt_utils import sanitize_external_content
 from kompyla.utils.text_utils import strip_frontmatter
-from kompyla.storage.index import MetaIndex
-from kompyla.storage.layout import KBLayout
 
 _PROMPT_TMPL = """\
 You are a training-data generator.  Given the wiki article below, generate {n} \
@@ -61,18 +60,25 @@ def generate_training_data(
         try:
             raw = llm.chat([Message(role="user", content=prompt_text)])
             pairs = _parse_pairs(raw)
-        except Exception:
+        except Exception as exc:
+            warnings.warn(
+                f"Synth Q&A generation failed for {page['title']!r}: {exc}",
+                UserWarning,
+                stacklevel=2,
+            )
             continue
 
         for pair in pairs:
             if not pair.get("question") or not pair.get("answer"):
                 continue
-            records.append({
-                "prompt": pair["question"].strip(),
-                "completion": pair["answer"].strip(),
-                "source": page["title"],
-                "confidence": page["confidence"],
-            })
+            records.append(
+                {
+                    "prompt": pair["question"].strip(),
+                    "completion": pair["answer"].strip(),
+                    "source": page["title"],
+                    "confidence": page["confidence"],
+                }
+            )
 
     return records
 

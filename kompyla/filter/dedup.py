@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import re
 
@@ -58,8 +59,8 @@ class Deduplicator:
         h = exact_hash or content_hash(text)
         self._exact.add(h)
         self._counter += 1
-        try:
-            self._lsh.insert(f"doc-{self._counter}-{h[:8]}", _minhash(text, num_perm=self._num_perm))
-        except ValueError:
-            # Key collision — skip; the exact-hash set already covers it.
-            pass
+        # Key collision — skip; the exact-hash set already covers it.
+        with contextlib.suppress(ValueError):
+            self._lsh.insert(
+                f"doc-{self._counter}-{h[:8]}", _minhash(text, num_perm=self._num_perm)
+            )

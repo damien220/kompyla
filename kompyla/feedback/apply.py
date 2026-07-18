@@ -9,9 +9,9 @@ from kompyla.storage.layout import KBLayout
 # How much each signal type nudges the confidence
 _DELTA = {
     "excellent": +0.10,
-    "wrong":     -0.20,
-    "outdated":  -0.10,
-    "unclear":   -0.05,
+    "wrong": -0.20,
+    "outdated": -0.10,
+    "unclear": -0.05,
 }
 
 
@@ -50,8 +50,6 @@ def apply_feedback(
             continue
 
         # Write back via upsert
-        import json
-        from pathlib import Path as _Path
         index._conn.execute(
             "UPDATE pages SET confidence=?, updated_at=datetime('now') WHERE title=?",
             (round(new_conf, 3), title),

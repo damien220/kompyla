@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import re
-import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from ..storage.index import MetaIndex
@@ -17,7 +16,7 @@ def _extract_links(text: str) -> set[str]:
     return {m.group(1).strip() for m in _LINK_RE.finditer(text)}
 
 
-def find_broken_links(layout: KBLayout, pages: list[sqlite3.Row]) -> list[tuple[str, str]]:
+def find_broken_links(layout: KBLayout, pages: list[dict]) -> list[tuple[str, str]]:
     """Return (source_page_title, target_link) pairs for unresolved [[wiki links]]."""
     existing = {p["title"].lower() for p in pages}
     broken: list[tuple[str, str]] = []
@@ -28,22 +27,24 @@ def find_broken_links(layout: KBLayout, pages: list[sqlite3.Row]) -> list[tuple[
             continue
         if not wpath.exists():
             continue
-        for link in _extract_links(wpath.read_text(encoding="utf-8")):
-            if link.lower() not in existing:
-                broken.append((page["title"], link))
+        broken.extend(
+            (page["title"], link)
+            for link in _extract_links(wpath.read_text(encoding="utf-8"))
+            if link.lower() not in existing
+        )
     return broken
 
 
-def find_stale_pages(pages: list[sqlite3.Row], days: int = 180) -> list[sqlite3.Row]:
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+def find_stale_pages(pages: list[dict], days: int = 180) -> list[dict]:
+    cutoff = (datetime.now(UTC) - timedelta(days=days)).isoformat()
     return [p for p in pages if (p["updated_at"] or "") < cutoff]
 
 
-def find_low_confidence_pages(pages: list[sqlite3.Row], threshold: float = 0.6) -> list[sqlite3.Row]:
+def find_low_confidence_pages(pages: list[dict], threshold: float = 0.6) -> list[dict]:
     return [p for p in pages if (p["confidence"] or 0.0) < threshold]
 
 
-def find_orphan_pages(layout: KBLayout, pages: list[sqlite3.Row]) -> list[sqlite3.Row]:
+def find_orphan_pages(layout: KBLayout, pages: list[dict]) -> list[dict]:
     """Pages that no other page references via [[...]]."""
     referenced: set[str] = set()
     for page in pages:
@@ -66,7 +67,7 @@ def lint_kb(
 ) -> Path:
     """Run all checks and write a markdown report to outputs/. Returns the path."""
     pages = index.all_pages()
-    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    ts = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     parts: list[str] = [f"# Lint Report — {ts}\n", f"*Total pages:* {len(pages)}"]
 
     if not pages:
@@ -84,10 +85,13 @@ def lint_kb(
         else:
             parts.append("_No broken links._")
 
-        parts.append(f"\n## Low-confidence Pages ({len(low_conf)}, < {conf_threshold:.0%})\n")
+        parts.append(
+            f"\n## Low-confidence Pages ({len(low_conf)}, < {conf_threshold:.0%})\n"
+        )
         if low_conf:
-            for p in low_conf:
-                parts.append(f"- **{p['title']}** — {(p['confidence'] or 0):.0%}")
+            parts.extend(
+                f"- **{p['title']}** — {(p['confidence'] or 0):.0%}" for p in low_conf
+            )
         else:
             parts.append(f"_All pages above {conf_threshold:.0%}._")
 
@@ -101,8 +105,7 @@ def lint_kb(
 
         parts.append(f"\n## Orphan Pages ({len(orphans)})\n")
         if orphans:
-            for p in orphans:
-                parts.append(f"- **{p['title']}**")
+            parts.extend(f"- **{p['title']}**" for p in orphans)
         else:
             parts.append("_No orphan pages._")
 

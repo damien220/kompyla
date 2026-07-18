@@ -9,21 +9,27 @@ from kompyla.storage.layout import KBLayout
 
 _MIME = {
     "html": "text/html",
-    "md":   "text/markdown",
+    "md": "text/markdown",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "pdf":  "application/pdf",
+    "pdf": "application/pdf",
     "marp": "text/markdown",
 }
 
 
 def export(layout: KBLayout, index: MetaIndex) -> None:
     from kompyla.presenter import (
-        bundle_kb_markdown, generate_kb_charts, html_to_pdf,
-        md_to_docx, md_to_pptx, page_to_marp, render_kb_html,
-        render_marp_html, render_page_html,
+        bundle_kb_markdown,
+        generate_kb_charts,
+        html_to_pdf,
+        md_to_docx,
+        md_to_pptx,
+        page_to_marp,
+        render_kb_html,
+        render_marp_html,
+        render_page_html,
     )
-    from kompyla.presenter.pdf_export import PDFExportNotAvailable
+    from kompyla.presenter.pdf_export import PDFExportNotAvailableError
 
     st.header("Export")
     tab_page, tab_slides, tab_charts = st.tabs(["Page export", "Slides", "Charts"])
@@ -32,9 +38,20 @@ def export(layout: KBLayout, index: MetaIndex) -> None:
     titles = [p["title"] for p in pages]
 
     with tab_page:
-        _page_export_tab(layout, index, pages, titles, PDFExportNotAvailable,
-                         bundle_kb_markdown, render_kb_html, render_page_html,
-                         md_to_docx, md_to_pptx, page_to_marp, html_to_pdf)
+        _page_export_tab(
+            layout,
+            index,
+            pages,
+            titles,
+            PDFExportNotAvailableError,
+            bundle_kb_markdown,
+            render_kb_html,
+            render_page_html,
+            md_to_docx,
+            md_to_pptx,
+            page_to_marp,
+            html_to_pdf,
+        )
 
     with tab_slides:
         _slides_tab(layout, pages, titles, page_to_marp, render_marp_html)
@@ -43,9 +60,20 @@ def export(layout: KBLayout, index: MetaIndex) -> None:
         _charts_tab(layout, index, generate_kb_charts)
 
 
-def _page_export_tab(layout, index, pages, titles, PDFExportNotAvailable,
-                     bundle_kb_markdown, render_kb_html, render_page_html,
-                     md_to_docx, md_to_pptx, page_to_marp, html_to_pdf) -> None:
+def _page_export_tab(
+    layout,
+    index,
+    pages,
+    titles,
+    pdf_export_not_available_error,
+    bundle_kb_markdown,
+    render_kb_html,
+    render_page_html,
+    md_to_docx,
+    md_to_pptx,
+    page_to_marp,
+    html_to_pdf,
+) -> None:
     export_kb = st.checkbox("Export entire KB")
 
     if export_kb:
@@ -78,7 +106,9 @@ def _page_export_tab(layout, index, pages, titles, PDFExportNotAvailable,
             st.info("No wiki pages yet — compile some documents first.")
         else:
             chosen_title = st.selectbox("Page", titles, key="export_page")
-            fmt = st.selectbox("Format", ["html", "md", "docx", "pptx", "pdf", "marp"], key="fmt_page")
+            fmt = st.selectbox(
+                "Format", ["html", "md", "docx", "pptx", "pdf", "marp"], key="fmt_page"
+            )
             if st.button("Export", type="primary"):
                 page = next(p for p in pages if p["title"] == chosen_title)
                 wiki_path = Path(page["wiki_path"])
@@ -93,7 +123,9 @@ def _page_export_tab(layout, index, pages, titles, PDFExportNotAvailable,
                             target.write_text(md_text, encoding="utf-8")
                         elif fmt == "html":
                             target = base.with_suffix(".html")
-                            target.write_text(render_page_html(wiki_path), encoding="utf-8")
+                            target.write_text(
+                                render_page_html(wiki_path), encoding="utf-8"
+                            )
                         elif fmt == "docx":
                             target = base.with_suffix(".docx")
                             md_to_docx(md_text, target, title=chosen_title)
@@ -107,7 +139,7 @@ def _page_export_tab(layout, index, pages, titles, PDFExportNotAvailable,
                             target = base.with_suffix(".pdf")
                             html_to_pdf(render_page_html(wiki_path), target)
                         s.update(label="Done", state="complete")
-                    except PDFExportNotAvailable as exc:
+                    except pdf_export_not_available_error as exc:
                         st.error(str(exc))
                         s.update(label="Error", state="error")
                         st.stop()

@@ -43,7 +43,8 @@ def browse(layout: KBLayout, index: MetaIndex) -> None:
     min_conf = st.slider("Min confidence", 0.0, 1.0, 0.0, 0.05)
 
     filtered = [
-        p for p in pages
+        p
+        for p in pages
         if (selected_type == "all" or p["page_type"] == selected_type)
         and (p["confidence"] or 0) >= min_conf
     ]

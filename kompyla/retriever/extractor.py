@@ -35,10 +35,13 @@ def extract_url(url: str, timeout: float = 20.0) -> str | None:
 
 def extract_html(html: str, url: str | None = None) -> str | None:
     """Extract main content from already-fetched HTML."""
-    return trafilatura.extract(
-        html,
-        url=url,
-        output_format="markdown",
-        include_comments=False,
-        include_tables=True,
-    ) or None
+    return (
+        trafilatura.extract(
+            html,
+            url=url,
+            output_format="markdown",
+            include_comments=False,
+            include_tables=True,
+        )
+        or None
+    )
