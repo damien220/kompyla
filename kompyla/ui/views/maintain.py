@@ -118,11 +118,11 @@ def _gaps_tab(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> 
 
         llm = None if skip_llm else get_provider(cfg.llm)
         with st.status("Detecting gaps…", expanded=True) as s:
-            result = detect_gaps(layout, index, schema, llm)
+            gap_result = detect_gaps(layout, index, schema, llm)
             s.update(label="Done", state="complete")
-        st.session_state["gap_result"] = result
+        st.session_state["gap_result"] = gap_result
 
-    result = st.session_state.get("gap_result")
+    result: dict | None = st.session_state.get("gap_result")
     if result is not None:
         broken_q = result["broken_link_queries"]
         topic_q = result["topic_gap_queries"]

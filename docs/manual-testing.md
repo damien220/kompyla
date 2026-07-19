@@ -63,13 +63,14 @@ Runs the whole retrieve → compile → query → maintain → export chain on a
   - Alternative (exercises the orchestrator; web uses the keyless DDG fallback and can be flaky):
     `kompyla search "solid state battery electrolyte" --sources web --max 3 --no-filter`
     → **Expect:** a summary table with `Saved to raw/ ≥ 1`.
+
 - [ ] `kompyla status`
   - **Expect:** `Raw docs (total) ≥ 1` and `Pending compilation ≥ 1`.
-- [ ] `kompyla compile`
+- [ ] `kompyla compile` (run it from root directory and not from the kb directory)
   - **Expect:** `Done. N page(s) written.` with `N ≥ 1`; `index/index.md` mentioned.
 - [ ] `kompyla status`
   - **Expect:** `Wiki pages ≥ 1`, `Pending compilation 0`, an `Avg confidence` percentage.
-- [ ] `kompyla query "What is a solid-state battery?"`
+- [ ] `kompyla query "What is a solid-state battery?"` --kb qa_kb (pointing at the kb dir using --kb argument)
   - **Expect:** a coherent, cited natural-language answer (not an error, not empty).
 - [ ] `kompyla lint`
   - **Expect:** a lint report path is printed and the report renders (broken links / stale / low-confidence / orphan sections).
@@ -84,6 +85,8 @@ Runs the whole retrieve → compile → query → maintain → export chain on a
 ---
 
 ## 4. UI smoke test
+
+####lsof -ti:8000 | xargs kill -9
 
 - [ ] `kompyla serve --kb ./qa_kb`
   - On WSL2 / a devcontainer / a remote server, add `--host 0.0.0.0`.
@@ -125,6 +128,7 @@ Confirms the documented container path and guards the recurring port-mapping reg
   ```
 
   - **Expect:** prints `groq llama-3.3-70b-versatile`.
+
 - [ ] `docker compose down`
   - **Expect:** containers stop cleanly.
 

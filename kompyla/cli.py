@@ -554,6 +554,10 @@ def export(
         return
 
     # Single page
+    if title is None:
+        console.print("[red]Provide a page title or use --all.[/red]")
+        index.close()
+        raise typer.Exit(1)
     page = next(
         (p for p in index.all_pages() if p["title"].lower() == title.lower()), None
     )

@@ -1,0 +1,145 @@
+domain: solid state batteries
+description: Solid-state batteries are an emerging technology aiming to improve the
+  safety, energy density, and charging speeds of traditional lithium-ion batteries
+  by replacing the liquid electrolyte with a solid material.
+page_types:
+- name: Research Paper
+  description: Research papers published in academic journals related to solid-state
+    batteries
+  required_sections:
+  - Abstract
+  - Introduction
+  - Methodology
+  - Conclusion
+- name: Battery Model
+  description: Detailed descriptions and specifications of solid-state battery models
+  required_sections:
+  - Specifications
+  - Performance Characteristics
+  - Applications
+- name: Material Properties
+  description: Compilation of properties of materials used in solid-state batteries
+  required_sections:
+  - Chemical Composition
+  - Physical Properties
+  - Electrical Properties
+- name: Company Profile
+  description: Overview of companies involved in the development and manufacturing
+    of solid-state batteries
+  required_sections:
+  - Company History
+  - Product Line
+  - Research and Development
+- name: Patent Description
+  description: Details of patents related to innovations in solid-state battery technology
+  required_sections:
+  - Patent Number
+  - Filing Date
+  - Inventors
+  - Claims
+- name: Conference Proceedings
+  description: Compilation of papers and presentations from conferences focused on
+    solid-state batteries
+  required_sections:
+  - Conference Details
+  - Paper Abstracts
+  - Presentation Slides
+entity_categories:
+- name: Battery Materials
+  description: Chemicals and compounds used in the manufacture of solid-state batteries
+  examples:
+  - Lithium
+  - Graphite
+  - Ceramic electrolytes
+- name: Manufacturing Companies
+  description: Entities involved in the production of solid-state batteries
+  examples:
+  - Tesla
+  - Samsung
+  - Solid Power
+- name: Research Institutions
+  description: Universities, labs, and organizations conducting research on solid-state
+    batteries
+  examples:
+  - MIT
+  - Stanford University
+  - Los Alamos National Laboratory
+- name: Patent Holders
+  description: Individuals or organizations holding patents related to solid-state
+    battery technology
+  examples:
+  - Elon Musk
+  - IBM
+  - University of California
+- name: Battery Applications
+  description: Uses of solid-state batteries in various industries
+  examples:
+  - Electric Vehicles
+  - Renewable Energy Systems
+  - Consumer Electronics
+- name: Scientists
+  description: Researchers and scientists contributing to the development of solid-state
+    batteries
+  examples:
+  - Dr. John Goodenough
+  - Dr. Yet-Ming Chiang
+  - Dr. Gerbrand Ceder
+- name: Battery Models
+  description: Specific types of solid-state batteries developed or proposed
+  examples:
+  - Lithium-Iron Phosphate
+  - Sodium-Ion
+  - Lithium-Air
+- name: Conferences
+  description: Events focused on the discussion and dissemination of solid-state battery
+    research
+  examples:
+  - International Battery Conference
+  - Solid-State Battery Workshop
+  - Materials Science Conference
+relationship_types:
+- name: Develops
+  from_type: Manufacturing Companies
+  to_type: Battery Models
+  description: A company is involved in the development of a specific battery model
+- name: Conducts Research On
+  from_type: Research Institutions
+  to_type: Battery Materials
+  description: An institution is conducting research on a particular battery material
+- name: Holds Patent For
+  from_type: Patent Holders
+  to_type: Battery Models
+  description: An individual or organization holds a patent for a specific battery
+    technology
+- name: Publishes
+  from_type: Scientists
+  to_type: Research Paper
+  description: A scientist is an author of a research paper
+- name: Presents At
+  from_type: Scientists
+  to_type: Conferences
+  description: A scientist gives a presentation at a conference
+- name: Uses
+  from_type: Battery Applications
+  to_type: Battery Models
+  description: A specific application utilizes a certain type of solid-state battery
+- name: Collaborates With
+  from_type: Research Institutions
+  to_type: Manufacturing Companies
+  description: An institution partners with a company for research or development
+- name: Cites
+  from_type: Research Paper
+  to_type: Research Paper
+  description: One research paper references another
+seed_queries:
+- solid-state battery technology
+- lithium-ion battery replacements
+- sodium-ion batteries
+- solid-state battery companies
+- research on solid-state batteries
+- solid-state battery patents
+- energy density improvements in solid-state batteries
+- charging speed enhancements in solid-state batteries
+- safety features of solid-state batteries
+- applications of solid-state batteries in electric vehicles
+- solid-state battery market trends
