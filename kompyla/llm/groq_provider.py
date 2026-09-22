@@ -36,8 +36,8 @@ class GroqProvider(LLMProvider):
             kwargs["response_format"] = {"type": "json_object"}
         response = self._client.chat.completions.create(
             model=self._model,
-            messages=msgs,
+            messages=msgs,  # type: ignore[arg-type]
             max_tokens=8192,
             **kwargs,
         )
-        return response.choices[0].message.content
+        return response.choices[0].message.content or ""

@@ -93,6 +93,7 @@ class GitHubConnector(SourceConnector):
                     )
                 except Exception:
                     return None
-            return data.get("content")
+            content = data.get("content")
+            return str(content) if content is not None else None
         except httpx.HTTPError:
             return None

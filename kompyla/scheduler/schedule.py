@@ -40,7 +40,7 @@ def is_due(sched: dict) -> bool:
     last = sched.get("last_run_at")
     if not last:
         return True
-    interval_seconds = sched.get("interval_hours", 24) * 3600
+    interval_seconds = float(sched.get("interval_hours", 24)) * 3600
     last_dt = datetime.fromisoformat(last)
     elapsed = (datetime.now(UTC) - last_dt).total_seconds()
     return elapsed >= interval_seconds

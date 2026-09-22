@@ -4,13 +4,16 @@ from pathlib import Path
 
 import streamlit as st
 
+from kompyla.config import KompylaConfig
 from kompyla.llm import get_provider
 from kompyla.schema.models import DomainSchema
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 
 
-def compile_view(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> None:
+def compile_view(
+    layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg: KompylaConfig
+) -> None:
     from kompyla.compiler.compile import compile_document
     from kompyla.compiler.ingest import ingest_raw
     from kompyla.compiler.linker import rebuild_master_index

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import streamlit as st
 
@@ -61,18 +63,18 @@ def export(layout: KBLayout, index: MetaIndex) -> None:
 
 
 def _page_export_tab(
-    layout,
-    index,
-    pages,
-    titles,
-    pdf_export_not_available_error,
-    bundle_kb_markdown,
-    render_kb_html,
-    render_page_html,
-    md_to_docx,
-    md_to_pptx,
-    page_to_marp,
-    html_to_pdf,
+    layout: KBLayout,
+    index: MetaIndex,
+    pages: list[dict],
+    titles: list[str],
+    pdf_export_not_available_error: type[Exception],
+    bundle_kb_markdown: Callable[..., Any],
+    render_kb_html: Callable[..., Any],
+    render_page_html: Callable[..., Any],
+    md_to_docx: Callable[..., Any],
+    md_to_pptx: Callable[..., Any],
+    page_to_marp: Callable[..., Any],
+    html_to_pdf: Callable[..., Any],
 ) -> None:
     export_kb = st.checkbox("Export entire KB")
 
@@ -156,7 +158,13 @@ def _page_export_tab(
                 )
 
 
-def _slides_tab(layout, pages, titles, page_to_marp, render_marp_html) -> None:
+def _slides_tab(
+    layout: KBLayout,
+    pages: list[dict],
+    titles: list[str],
+    page_to_marp: Callable[..., Any],
+    render_marp_html: Callable[..., Any],
+) -> None:
     if not titles:
         st.info("No wiki pages yet.")
         return
@@ -191,7 +199,9 @@ def _slides_tab(layout, pages, titles, page_to_marp, render_marp_html) -> None:
             st.html(render_marp_html(marp_md))
 
 
-def _charts_tab(layout, index, generate_kb_charts) -> None:
+def _charts_tab(
+    layout: KBLayout, index: MetaIndex, generate_kb_charts: Callable[..., Any]
+) -> None:
     if st.button("Regenerate charts"):
         with st.status("Generating charts…", expanded=False) as s:
             paths = generate_kb_charts(layout, index)

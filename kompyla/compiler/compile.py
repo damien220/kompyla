@@ -53,7 +53,7 @@ Be factual. Extract only what is in the source — do not invent information.\
 
 def _parse_llm_json(response: str) -> dict:
     result = parse_llm_json(response)
-    if not result:
+    if not result or not isinstance(result, dict):
         raise ValueError(f"LLM compile response is not a JSON object: {response[:300]}")
     return result
 

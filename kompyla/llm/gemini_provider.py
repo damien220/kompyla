@@ -36,7 +36,7 @@ class GeminiProvider(LLMProvider):
         cfg = types.GenerateContentConfig(**cfg_kwargs)
         response = self._client.models.generate_content(
             model=self._model,
-            contents=contents,
+            contents=contents,  # type: ignore[arg-type]
             config=cfg,
         )
-        return response.text
+        return response.text or ""

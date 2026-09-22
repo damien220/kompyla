@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from kompyla.llm.base import LLMProvider
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 
@@ -150,7 +151,7 @@ def find_connections(
     target_index: MetaIndex,
     *,
     threshold: float = 0.15,
-    llm=None,
+    llm: LLMProvider | None = None,
 ) -> list[CrossRefResult]:
     """Compare all pages in source KB against all pages in target KB.
 
@@ -197,7 +198,7 @@ def find_connections(
     return results
 
 
-def _annotate_with_llm(results: list[CrossRefResult], llm) -> None:
+def _annotate_with_llm(results: list[CrossRefResult], llm: LLMProvider) -> None:
     """Add a one-sentence note to each CrossRefResult via LLM."""
     from kompyla.llm.base import Message
 

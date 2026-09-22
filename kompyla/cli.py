@@ -12,6 +12,7 @@ from rich.table import Table
 
 from .config import KompylaConfig, RetrievalConfig, load_env_once
 from .llm import get_provider
+from .retriever.base import SourceConnector
 from .schema.generator import generate_schema
 from .schema.models import DomainSchema
 from .storage.index import MetaIndex
@@ -51,7 +52,9 @@ def _require_kb(layout: KBLayout) -> None:
         raise typer.Exit(1)
 
 
-def _build_connectors(cfg: RetrievalConfig, only: list[str] | None = None):
+def _build_connectors(
+    cfg: RetrievalConfig, only: list[str] | None = None
+) -> list[SourceConnector]:
     """Instantiate the source connectors selected in config (intersected with `only`)."""
     from .retriever import (
         ArxivConnector,
@@ -62,7 +65,7 @@ def _build_connectors(cfg: RetrievalConfig, only: list[str] | None = None):
     )
 
     requested = only or cfg.enabled_sources
-    available: dict[str, object] = {
+    available: dict[str, SourceConnector] = {
         "web": WebSearchConnector(
             serper_api_key=cfg.serper_api_key,
             brave_api_key=cfg.brave_api_key,
@@ -758,7 +761,7 @@ def schedule(
         index.close()
         return
 
-    def _run_one():
+    def _run_one() -> None:
         console.print("[cyan]Running research cycle…[/cyan]")
         result = run_cycle(layout, index, schema, cfg)
         mark_ran(layout, load_schedule(layout))

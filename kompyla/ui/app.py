@@ -38,7 +38,7 @@ def _kb_path_from_args() -> Path:
     parser.add_argument("--kb", type=Path, default=None)
     args, _ = parser.parse_known_args()
     if args.kb:
-        return args.kb
+        return Path(args.kb)
     if env := os.getenv("KOMPYLA_KB"):
         return Path(env)
     return Path.cwd()
@@ -48,7 +48,9 @@ def _kb_path_from_args() -> Path:
 
 
 @st.cache_resource
-def _load_kb(kb_path_str: str):
+def _load_kb(
+    kb_path_str: str,
+) -> tuple[KBLayout, MetaIndex, DomainSchema, KompylaConfig] | None:
     layout = KBLayout(Path(kb_path_str))
     if not layout.schema_file.exists():
         return None
@@ -74,7 +76,7 @@ _DEFAULT_MODELS = {
 }
 
 
-def _apply_llm_override(cfg) -> None:
+def _apply_llm_override(cfg: KompylaConfig) -> None:
     """Apply the provider/model the user picked in the sidebar this session.
 
     The override is a plain {provider, model} command in session_state — never a
@@ -89,7 +91,7 @@ def _apply_llm_override(cfg) -> None:
         cfg.llm.model = override["model"]
 
 
-def _llm_sidebar(cfg) -> None:
+def _llm_sidebar(cfg: KompylaConfig) -> None:
     available, message = provider_availability(cfg.llm.provider, cfg.llm)
     st.sidebar.caption(
         f"LLM: {'🟢' if available else '🔴'} **{cfg.llm.provider}** · `{cfg.llm.model}`"

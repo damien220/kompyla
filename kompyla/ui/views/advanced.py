@@ -5,13 +5,16 @@ from pathlib import Path
 import streamlit as st
 import yaml
 
+from kompyla.config import KompylaConfig
 from kompyla.llm import get_provider
 from kompyla.schema.models import DomainSchema
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 
 
-def advanced(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> None:
+def advanced(
+    layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg: KompylaConfig
+) -> None:
     st.header("Advanced")
     tab_synth, tab_crossref = st.tabs(["Synth Q&A", "Crossref"])
 
@@ -22,7 +25,7 @@ def advanced(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> N
         _crossref_tab(layout, index, cfg)
 
 
-def _synth_tab(layout: KBLayout, index: MetaIndex, cfg) -> None:
+def _synth_tab(layout: KBLayout, index: MetaIndex, cfg: KompylaConfig) -> None:
     st.subheader("Generate training data")
     st.caption(
         "Produces a JSONL file of (prompt, completion) pairs from high-confidence "
@@ -73,7 +76,7 @@ def _synth_tab(layout: KBLayout, index: MetaIndex, cfg) -> None:
         )
 
 
-def _crossref_tab(layout: KBLayout, index: MetaIndex, cfg) -> None:
+def _crossref_tab(layout: KBLayout, index: MetaIndex, cfg: KompylaConfig) -> None:
     st.subheader("Cross-reference with another KB")
     st.caption("Finds pages with overlapping topics between this KB and a second one.")
 

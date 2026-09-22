@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from youtube_transcript_api import YouTubeTranscriptApi
@@ -23,7 +24,7 @@ def _extract_video_id(url: str) -> str:
     raise ValueError(f"Could not extract video ID from URL: {url}")
 
 
-def _transcript_to_markdown(video_id: str, url: str, segments) -> str:
+def _transcript_to_markdown(video_id: str, url: str, segments: Iterable) -> str:
     """Group transcript segments into ~60-second paragraphs."""
     lines = [
         "---",
@@ -75,7 +76,11 @@ def _fetch_transcript(
 
     fetched = transcript.fetch()
     # v1.x: FetchedTranscript is iterable; to_raw_data() gives list-of-dicts for callers
-    segments = fetched.to_raw_data() if hasattr(fetched, "to_raw_data") else fetched
+    segments: list[dict] = (
+        fetched.to_raw_data()
+        if hasattr(fetched, "to_raw_data")
+        else [{"text": s.text, "start": s.start} for s in fetched]
+    )
     return video_id, _transcript_to_markdown(video_id, url, fetched), segments
 
 

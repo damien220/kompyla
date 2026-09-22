@@ -84,5 +84,5 @@ def md_to_docx(markdown_text: str, out_path: Path, *, title: str | None = None) 
         p = doc.add_paragraph()
         p.add_run("\n".join(code_lines)).font.name = "Courier New"
 
-    doc.save(out_path)
+    doc.save(str(out_path))
     return out_path

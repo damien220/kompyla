@@ -195,9 +195,14 @@ pip install -e ".[dev]"
 
 ### PyPI
 
+Not yet published — track progress in the [Upcoming](#upcoming) section below. Once
+live:
+
 ```bash
 pip install kompyla
 ```
+
+Until then, use the "From source" install above.
 
 ---
 
@@ -620,10 +625,10 @@ Register it in `kompyla/retriever/__init__.py` and add it to `_build_connectors(
 - [x] Five LLM providers: Ollama, Anthropic, OpenAI, Gemini (`google-genai` SDK), Groq (free tier — Llama 3.3 70B)
 - [x] Comprehensive README with architecture overview, contributing guide, and license
 - [x] Architecture flowchart in README (Mermaid)
-- [x] Publish to PyPI (`pip install kompyla`)
 
 ### Upcoming
 
+- [ ] Publish to PyPI (`pip install kompyla`) — packaging metadata and build are verified working; the actual upload needs a maintainer-held PyPI account/token
 - [ ] GitHub Actions CI for automated test runs on every push
 - [ ] Embedding-based semantic search (sentence-transformers) as an alternative to keyword overlap
 - [ ] Graph view of the wiki (entity relationships, cross-links) in the Streamlit UI
@@ -648,4 +653,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Acknowledgements
 
-Kompyla is inspired by [Andrej Karpathy's LLM Knowledge Base](https://github.com/karpathy/llm.c) pattern — using an LLM as a compiler that transforms raw documents into structured, interlinked knowledge. Kompyla extends this with an active retrieval agent, a self-evolving feedback loop, and a full presentation pipeline.
+Kompyla is inspired by [Andrej Karpathy's `llm-wiki` gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) — a three-layer pattern of raw source documents, an LLM compiler, and a linted, queryable wiki output. Kompyla extends this with an active multi-source retrieval agent, a self-evolving feedback loop, cross-KB referencing, and a full presentation/export pipeline.

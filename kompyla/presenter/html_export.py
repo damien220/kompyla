@@ -39,7 +39,7 @@ a:hover {{ text-decoration: underline; }}
 
 def md_to_html(markdown_text: str) -> str:
     """Markdown body → HTML fragment (no <html>/<body> wrapper)."""
-    return md_lib.markdown(markdown_text, extensions=_MD_EXTENSIONS)
+    return str(md_lib.markdown(markdown_text, extensions=_MD_EXTENSIONS))
 
 
 def render_page_html(wiki_path: Path) -> str:

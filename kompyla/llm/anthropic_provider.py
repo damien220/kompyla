@@ -32,8 +32,11 @@ class AnthropicProvider(LLMProvider):
         response = self._client.messages.create(
             model=self._model,
             max_tokens=8192,
-            system=effective_system or anthropic.NOT_GIVEN,
-            messages=[{"role": m.role, "content": m.content} for m in messages],
+            system=effective_system or anthropic.NOT_GIVEN,  # type: ignore[arg-type]
+            messages=[
+                {"role": m.role, "content": m.content}  # type: ignore[typeddict-item]
+                for m in messages
+            ],
         )
         # response.content can include non-text blocks (thinking, tool use, ...)
         # ahead of the text block — take the first text block, not content[0].

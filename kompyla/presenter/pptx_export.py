@@ -114,5 +114,5 @@ def md_to_pptx(
                 p.font.size = Pt(18)
                 p.level = 0
 
-    prs.save(out_path)
+    prs.save(str(out_path))
     return out_path

@@ -2,13 +2,16 @@ from __future__ import annotations
 
 import streamlit as st
 
+from kompyla.config import KompylaConfig
 from kompyla.llm import get_provider
 from kompyla.schema.models import DomainSchema
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 
 
-def maintain(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> None:
+def maintain(
+    layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg: KompylaConfig
+) -> None:
     st.header("Maintain")
     tab_lint, tab_gaps, tab_feedback, tab_schedule = st.tabs(
         ["Lint", "Gaps", "Feedback", "Schedule"]
@@ -110,7 +113,9 @@ def _lint_tab(layout: KBLayout, index: MetaIndex) -> None:
         st.caption(f"Report saved → `{out.relative_to(layout.root)}`")
 
 
-def _gaps_tab(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> None:
+def _gaps_tab(
+    layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg: KompylaConfig
+) -> None:
     skip_llm = st.checkbox("Skip LLM topic suggestions (broken-link gaps only)")
 
     if st.button("Detect gaps"):
@@ -263,7 +268,9 @@ def _feedback_tab(layout: KBLayout, index: MetaIndex) -> None:
     store.close()
 
 
-def _schedule_tab(layout: KBLayout, index: MetaIndex, schema, cfg) -> None:
+def _schedule_tab(
+    layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg: KompylaConfig
+) -> None:
     from kompyla.scheduler.schedule import (
         is_due,
         load_schedule,

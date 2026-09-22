@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from kompyla.config import KompylaConfig
 from kompyla.llm import get_provider
 from kompyla.retriever.base import FetchedDoc
 from kompyla.schema.models import DomainSchema
@@ -9,7 +10,9 @@ from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 
 
-def retrieve(layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg) -> None:
+def retrieve(
+    layout: KBLayout, index: MetaIndex, schema: DomainSchema, cfg: KompylaConfig
+) -> None:
     st.header("Retrieve")
     tab_fetch, tab_search = st.tabs(["Fetch URL", "Search Sources"])
 

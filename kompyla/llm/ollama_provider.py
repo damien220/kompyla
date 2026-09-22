@@ -102,4 +102,4 @@ class OllamaProvider(LLMProvider):
                 f"Pull the model with: ollama pull {self._model}\n"
                 f"Original error: {exc}"
             ) from exc
-        return response.message.content
+        return response.message.content or ""

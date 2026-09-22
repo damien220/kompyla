@@ -8,13 +8,14 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")  # Headless rendering
+import matplotlib.figure
 import matplotlib.pyplot as plt
 
 from ..storage.index import MetaIndex
 from ..storage.layout import KBLayout
 
 
-def _save_fig(fig, path: Path) -> None:
+def _save_fig(fig: matplotlib.figure.Figure, path: Path) -> None:
     fig.tight_layout()
     fig.savefig(path, dpi=120, bbox_inches="tight")
     plt.close(fig)

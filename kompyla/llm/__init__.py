@@ -112,11 +112,12 @@ _LAZY_CLASSES = {
 }
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> type[LLMProvider]:
     module = _LAZY_CLASSES.get(name)
     if module is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    return getattr(importlib.import_module(module, __name__), name)
+    cls: type[LLMProvider] = getattr(importlib.import_module(module, __name__), name)
+    return cls
 
 
 __all__ = [

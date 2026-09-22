@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,30 @@ version = "0.1.0"
 description = "Autonomous research agent with an evolving knowledge base"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Kompyla Contributors" }]
+keywords = [
+    "llm",
+    "knowledge-base",
+    "research-agent",
+    "wiki",
+    "rag",
+    "retrieval",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Indexing",
+]
 dependencies = [
     "typer>=0.12",
     "rich>=13",
@@ -49,6 +73,11 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
 ]
+
+[project.urls]
+Homepage = "https://github.com/damien220/kompyla"
+Repository = "https://github.com/damien220/kompyla"
+Issues = "https://github.com/damien220/kompyla/issues"
 
 [project.scripts]
 kompyla = "kompyla.cli:app"

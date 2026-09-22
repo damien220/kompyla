@@ -59,7 +59,7 @@ _RETRY_PROMPT = (
 
 def _parse_json(text: str) -> dict:
     result = parse_llm_json(text)
-    if not result:
+    if not result or not isinstance(result, dict):
         raise ValueError(
             f"LLM response could not be parsed as a JSON object.\n"
             f"First 400 chars:\n{text[:400]}"

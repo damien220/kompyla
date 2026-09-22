@@ -6,7 +6,7 @@ import json
 import warnings
 from pathlib import Path
 
-from kompyla.llm.base import Message
+from kompyla.llm.base import LLMProvider, Message
 from kompyla.storage.index import MetaIndex
 from kompyla.storage.layout import KBLayout
 from kompyla.utils.json_utils import parse_llm_json
@@ -32,7 +32,7 @@ Article title: {title}
 def generate_training_data(
     layout: KBLayout,
     index: MetaIndex,
-    llm,
+    llm: LLMProvider,
     *,
     min_confidence: float = 0.7,
     pairs_per_page: int = 3,
