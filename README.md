@@ -195,14 +195,9 @@ pip install -e ".[dev]"
 
 ### PyPI
 
-Not yet published — track progress in the [Upcoming](#upcoming) section below. Once
-live:
-
 ```bash
 pip install kompyla
 ```
-
-Until then, use the "From source" install above.
 
 ---
 
@@ -478,6 +473,18 @@ my_kb/
 
 ---
 
+## Agent Skill (Claude Code, Cursor, Codex)
+
+`skills/kompyla-research/` packages Kompyla's engine as an [Agent Skill](https://agentskills.io), so an agent host can drive an existing KB — ingest, compile, query, lint, gaps — from inside its own session. The bundled script does only the deterministic work (retrieval + dedup, the SQLite index, page rendering, link analysis, keyword ranking) by importing `kompyla` in-process; the host agent's model does the compiling, merging and answering, so **the skill needs no LLM API key of its own**. Pages it writes are identical to those from `kompyla compile`, so a KB can be worked on from both sides.
+
+```bash
+cp -r skills/kompyla-research ~/.claude/skills/    # then: pip install kompyla
+```
+
+It operates on an existing KB only — create one first with `kompyla init`. See [`skills/kompyla-research/README.md`](skills/kompyla-research/README.md).
+
+---
+
 ## Offline mode (Ollama)
 
 Kompyla works entirely offline with Ollama — no API key or internet connection required for the LLM step.
@@ -625,10 +632,10 @@ Register it in `kompyla/retriever/__init__.py` and add it to `_build_connectors(
 - [x] Five LLM providers: Ollama, Anthropic, OpenAI, Gemini (`google-genai` SDK), Groq (free tier — Llama 3.3 70B)
 - [x] Comprehensive README with architecture overview, contributing guide, and license
 - [x] Architecture flowchart in README (Mermaid)
+- [x] Published to PyPI (`pip install kompyla`)
 
 ### Upcoming
 
-- [ ] Publish to PyPI (`pip install kompyla`) — packaging metadata and build are verified working; the actual upload needs a maintainer-held PyPI account/token
 - [ ] GitHub Actions CI for automated test runs on every push
 - [ ] Embedding-based semantic search (sentence-transformers) as an alternative to keyword overlap
 - [ ] Graph view of the wiki (entity relationships, cross-links) in the Streamlit UI

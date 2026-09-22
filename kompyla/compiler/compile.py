@@ -58,7 +58,7 @@ def _parse_llm_json(response: str) -> dict:
     return result
 
 
-def _wiki_page(
+def render_wiki_page(
     title: str,
     page_type: str,
     confidence: float,
@@ -130,7 +130,7 @@ Respond with JSON:
 """
 
 
-def _existing_page_at(wiki_path: Path) -> dict | None:
+def load_existing_page(wiki_path: Path) -> dict | None:
     """If a wiki page already exists, return its frontmatter + content; else None."""
     if not wiki_path.exists():
         return None
@@ -141,6 +141,64 @@ def _existing_page_at(wiki_path: Path) -> dict | None:
         "metadata": dict(post.metadata),
         "content": post.content,
     }
+
+
+def finalize_compiled_page(
+    raw_path: Path,
+    data: dict,
+    layout: KBLayout,
+    index: MetaIndex,
+    existing: dict | None,
+    wiki_path: Path | None = None,
+) -> Path:
+    """Write the compiled page to wiki/ and update the metadata index.
+
+    Everything in the compile pipeline that happens *after* an LLM has produced
+    the page JSON: source/created-date bookkeeping, rendering, the file write,
+    ``upsert_page()`` and ``mark_compiled()``. Split out of
+    :func:`compile_document` so callers that obtain the JSON some other way
+    (e.g. an agent host running the Kompyla Agent Skill) write byte-identical
+    pages and make identical index updates.
+
+    *existing* is the result of :func:`load_existing_page` for the target page,
+    or ``None`` when no page exists yet. *wiki_path* pins the output file;
+    when omitted it is derived from ``data["title"]`` exactly as the caller's
+    own lookup would.
+    """
+    source_rel = str(raw_path.relative_to(layout.root))
+    if existing is not None:
+        prior_sources = existing["metadata"].get("sources", []) or []
+        merged_sources = list(dict.fromkeys([*prior_sources, source_rel]))
+        created = existing["metadata"].get("created")
+    else:
+        merged_sources = [source_rel]
+        created = None
+
+    if wiki_path is None:
+        wiki_path = layout.wiki / f"{slugify(data['title'])}.md"
+    page_md = render_wiki_page(
+        title=data["title"],
+        page_type=data.get("page_type", "article"),
+        confidence=float(data.get("confidence", 0.5)),
+        tags=data.get("tags", []),
+        summary=data["summary"],
+        sections=data.get("sections", {}),
+        related_topics=data.get("related_topics", []),
+        sources=merged_sources,
+        created=created,
+    )
+    wiki_path.write_text(page_md, encoding="utf-8")
+
+    index.upsert_page(
+        title=data["title"],
+        wiki_path=wiki_path,
+        page_type=data.get("page_type", "article"),
+        sources=merged_sources,
+        confidence=float(data.get("confidence", 0.5)),
+        tags=data.get("tags", []),
+    )
+    index.mark_compiled(raw_path)
+    return wiki_path
 
 
 def compile_document(
@@ -177,7 +235,7 @@ def compile_document(
 
     # Step 2 — does an existing page on this topic exist? If so, merge.
     wiki_path = layout.wiki / f"{slugify(data['title'])}.md"
-    existing = _existing_page_at(wiki_path)
+    existing = load_existing_page(wiki_path)
 
     if existing is not None:
         merge_prompt = _MERGE_TEMPLATE.format(
@@ -193,33 +251,7 @@ def compile_document(
         # Fall back to the first-pass output if merge JSON fails
         with contextlib.suppress(ValueError, json.JSONDecodeError):
             data = _parse_llm_json(merge_response)
-        prior_sources = existing["metadata"].get("sources", []) or []
-        merged_sources = list(dict.fromkeys([*prior_sources, source_rel]))
-        created = existing["metadata"].get("created")
-    else:
-        merged_sources = [source_rel]
-        created = None
 
-    page_md = _wiki_page(
-        title=data["title"],
-        page_type=data.get("page_type", "article"),
-        confidence=float(data.get("confidence", 0.5)),
-        tags=data.get("tags", []),
-        summary=data["summary"],
-        sections=data.get("sections", {}),
-        related_topics=data.get("related_topics", []),
-        sources=merged_sources,
-        created=created,
+    return finalize_compiled_page(
+        raw_path, data, layout, index, existing, wiki_path=wiki_path
     )
-    wiki_path.write_text(page_md, encoding="utf-8")
-
-    index.upsert_page(
-        title=data["title"],
-        wiki_path=wiki_path,
-        page_type=data.get("page_type", "article"),
-        sources=merged_sources,
-        confidence=float(data.get("confidence", 0.5)),
-        tags=data.get("tags", []),
-    )
-    index.mark_compiled(raw_path)
-    return wiki_path

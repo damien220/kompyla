@@ -61,7 +61,7 @@ End with a "Sources:" line listing each cited [[Page Title]].\
 """
 
 
-def _save_query_as_page(
+def save_answer_page(
     question: str,
     answer: str,
     sources: list[dict],
@@ -134,7 +134,7 @@ def answer_question(
     )
 
     saved = (
-        _save_query_as_page(question, answer, selected, layout, index)
+        save_answer_page(question, answer, selected, layout, index)
         if save_as_page
         else None
     )
