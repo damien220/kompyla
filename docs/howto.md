@@ -2,7 +2,10 @@
 
 Kompyla turns raw documents (web pages, arXiv papers, GitHub repos, RSS feeds, YouTube transcripts) into a structured, searchable, self-maintaining wiki. This guide covers everything from first run to production deployment.
 
-Both interfaces are equivalent — every UI action maps to a CLI command.
+There are two ways to use Kompyla:
+
+- **The standalone app** (§§1–14, 16–17) — CLI and Streamlit UI are equivalent, every UI action maps to a CLI command, and both use Kompyla's own configured LLM provider.
+- **The Agent Skill** (§15) — lets a coding agent (Claude Code, Cursor, Codex) drive an *existing* KB from inside its own session, using the agent's model instead of a separate provider key. It covers a smaller set of operations than the standalone app.
 
 ---
 
@@ -22,9 +25,9 @@ Both interfaces are equivalent — every UI action maps to a CLI command.
 12. [Stats — KB metrics at a glance](#12-stats--kb-metrics-at-a-glance)
 13. [Advanced — training data and cross-referencing](#13-advanced--training-data-and-cross-referencing)
 14. [Automate — scheduled research cycles](#14-automate--scheduled-research-cycles)
-15. [Tips for faster runs](#15-tips-for-faster-runs)
-16. [Troubleshooting](#16-troubleshooting)
-17. [For developers — extending the UI](#17-for-developers--extending-the-ui)
+15. [Use Kompyla as an Agent Skill](#15-use-kompyla-as-an-agent-skill)
+16. [Tips for faster runs](#16-tips-for-faster-runs)
+17. [Troubleshooting](#17-troubleshooting)
 
 ---
 
@@ -63,10 +66,13 @@ KOMPYLA_LLM_MODEL=llama-3.3-70b-versatile
 
 ```bash
 # From source
-git clone https://github.com/Damien220/Kompyla.git
-cd Kompyla
+git clone https://github.com/damien220/kompyla.git
+cd kompyla
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
+
+# Or from PyPI
+pip install kompyla
 ```
 
 Optional extras:
@@ -108,8 +114,8 @@ Docker is the recommended way to run Kompyla in production or share it with a te
 
 ```bash
 # Clone the repo (needed for docker-compose.yml and .env.example)
-git clone https://github.com/Damien220/Kompyla.git
-cd Kompyla
+git clone https://github.com/damien220/kompyla.git
+cd kompyla
 
 # Copy the env template and fill in your API key(s)
 cp .env.example .env
@@ -144,7 +150,8 @@ All settings are passed via environment variables. `docker-compose.yml` reads th
 | `OLLAMA_BASE_URL` | `http://ollama:11434` | Ollama endpoint (within Docker network) |
 | `SERPER_API_KEY` | — | Google Search via Serper |
 | `BRAVE_API_KEY` | — | Brave Search API |
-| `EXA_API_KEY` | — | Exa neural search |
+| `EXA_API_KEY` | — | Exa neural search (requires `kompyla[search]`, already in the image) |
+| `SERPAPI_API_KEY` | — | SerpAPI multi-engine search (requires `kompyla[search]`, already in the image) |
 | `GITHUB_TOKEN` | — | GitHub API token (raises rate limit) |
 
 ### Mounting your KB
@@ -163,7 +170,7 @@ The first time you point at an empty directory, the UI shows a **First-run setup
 
 ### Compose profiles
 
-`docker-compose.yml` supports four optional profiles in addition to the default UI:
+`docker-compose.yml` defines one always-on service (`kompyla-ui`) plus four optional profiles:
 
 #### `--profile ollama` — bundled offline LLM
 
@@ -196,17 +203,19 @@ docker compose --profile scheduler up -d
 Runs a second container that executes the full research cycle (retrieve → compile → lint → gaps) on the configured interval. The schedule is stored in `kompyla.yaml` inside the KB. Configure it via the UI's **Maintain → Schedule** tab or:
 
 ```bash
-docker compose run --rm cli kompyla schedule --enable --interval 24
+docker compose --profile cli run --rm cli schedule --enable --interval 24
 ```
 
 #### `--profile cli` — one-shot CLI commands
 
 ```bash
-# Run any kompyla command against the mounted KB
-docker compose run --rm cli kompyla status
-docker compose run --rm cli kompyla compile
-docker compose run --rm cli kompyla query "What are the key findings?"
-docker compose run --rm cli kompyla export "Page Title" -f html
+# Run any kompyla command against the mounted KB.
+# The cli service's entrypoint is already `kompyla` — don't repeat it in the command,
+# and --profile cli is required even though the service is also named explicitly.
+docker compose --profile cli run --rm cli status
+docker compose --profile cli run --rm cli compile
+docker compose --profile cli run --rm cli query "What are the key findings?"
+docker compose --profile cli run --rm cli export "Page Title" -f html
 ```
 
 The `cli` service uses the same image and mounts the same KB directory; only the entry point differs.
@@ -214,10 +223,12 @@ The `cli` service uses the same image and mounts the same KB directory; only the
 #### `--profile example` — demo KB (no setup needed)
 
 ```bash
-docker compose --profile example up
+docker compose --profile example up kompyla-example
 ```
 
 Serves the bundled **Python Packaging** demo KB at `http://localhost:8501`. No `.env` file or KB directory required for browsing. The example index is pre-built inside the image and uses relative paths so the `/build → /app` move during the multi-stage build is transparent.
+
+> Name the service explicitly (`kompyla-example`) — `kompyla-ui` has no profile guard of its own, so it starts by default alongside any profile you activate. Without naming a service, both containers would try to bind host port 8501.
 
 Add an LLM key to `.env` if you also want to ask questions against the demo KB.
 
@@ -263,7 +274,7 @@ Kompyla ships with a pre-built **Python Packaging** knowledge base under `exampl
 ### Via Docker (zero setup)
 
 ```bash
-docker compose --profile example up
+docker compose --profile example up kompyla-example
 # Open http://localhost:8501
 ```
 
@@ -452,6 +463,7 @@ The **Ask tab** queries the wiki in natural language. The LLM reads relevant pag
 
 ```bash
 kompyla query "What is the current energy density of solid-state batteries?"
+kompyla query "What is the current energy density of solid-state batteries?" --save
 ```
 
 ---
@@ -487,7 +499,7 @@ Check **Skip LLM topic suggestions** for the fast deterministic-only version.
 
 After detection, check **Auto-fill detected gaps** and click **Fill gaps via retrieval** to immediately run the orchestrator on all gap queries.
 
-**CLI:** `kompyla gaps` / `kompyla gaps --auto-fill`
+**CLI:** `kompyla gaps` / `kompyla gaps --no-llm` / `kompyla gaps --auto-fill`
 
 ### Feedback
 
@@ -518,7 +530,7 @@ Configure a periodic research cycle (retrieve → compile → lint → gaps).
 - Click **Save schedule** to persist
 - Click **Run now** to trigger immediately and see a summary
 
-**CLI:** `kompyla schedule --enable --interval 24` / `kompyla schedule --run-now` / `kompyla schedule --daemon`
+**CLI:** `kompyla schedule --enable --interval 24` / `kompyla schedule --run-now` / `kompyla schedule --daemon` / `kompyla schedule --status`
 
 ---
 
@@ -643,7 +655,52 @@ kompyla schedule --daemon
 
 ---
 
-## 15. Tips for faster runs
+## 15. Use Kompyla as an Agent Skill
+
+If you're already working inside a coding agent session (Claude Code, Cursor, Codex, or any other Agent Skills-compatible host) and want it to build or maintain a KB without leaving that session or configuring a separate LLM key, Kompyla ships `skills/kompyla-research/` — a plain [Agent Skill](https://agentskills.io).
+
+This is a different workflow from §§1–14: the host agent's own model does the reasoning (compiling sources into pages, merging, suggesting gaps, answering questions), while a bundled script does only the deterministic file/index/link work — retrieval and dedup, the SQLite index, page rendering, keyword ranking. The script never imports `kompyla.llm` and needs no LLM API key of its own. Pages it writes are byte-identical to `kompyla compile` output, so a KB can be worked on from both the standalone app and the skill interchangeably.
+
+### Install
+
+```bash
+mkdir -p ~/.claude/skills
+cp -r skills/kompyla-research ~/.claude/skills/
+pip install kompyla   # the script imports kompyla in-process — must be importable
+```
+
+Other agent hosts use their own skills directory; the folder itself is a portable, installer-agnostic package.
+
+### Requirements
+
+- **An existing KB.** The skill never creates one — scaffold it first with the standalone CLI (needs its own configured LLM provider, see §1):
+  ```bash
+  kompyla init "electric vehicles" --path ./ev_kb
+  ```
+  The bundled `examples/python-packaging` KB also works as a quick test target.
+- Retrieval-source keys (`SERPER_API_KEY`, `GITHUB_TOKEN`, …) are only needed for the ingest operation, exactly as for the standalone CLI.
+
+### The five operations
+
+Once installed, just ask the agent host to work on your KB — it drives `scripts/kompyla_skill.py <subcommand> --kb <path>` itself, following the instructions in `SKILL.md`:
+
+| Operation | What happens |
+|---|---|
+| **Ingest** | `retrieve` fetches and dedups sources into `raw/` — same connectors as `kompyla search`, but with no relevance filter (the host agent reviews results manually before compiling) |
+| **Compile** | `pending` lists raw docs → the agent turns each into page JSON → `existing-page` checks whether to merge → `write-page` renders, indexes, and links it |
+| **Query** | `ask-context` returns ranked page excerpts → the agent answers with `[[Page Title]]` citations → `save-answer` optionally files the answer as a synthesis page |
+| **Lint** | `lint` runs the same deterministic health checks as `kompyla lint` (broken links, stale pages, orphans, low confidence) |
+| **Gaps** | `gaps` returns broken-link queries directly, plus schema/page context the agent uses to suggest missing topics |
+
+The exact command syntax and JSON contracts are documented in [`skills/kompyla-research/SKILL.md`](../skills/kompyla-research/SKILL.md) — that file is the operational reference the agent host actually follows; this section is just the orientation for a human setting it up.
+
+### What it doesn't cover
+
+Creating a KB, the scheduler, and the DOCX/PPTX/Marp/PDF/chart exporters stay in the standalone app only — for those, drop back to the CLI or UI (§§2–14).
+
+---
+
+## 16. Tips for faster runs
 
 **Switch to Groq** — the fastest provider by a wide margin, and free. Set `GROQ_API_KEY` and `KOMPYLA_LLM_PROVIDER=groq`. Default model: `llama-3.3-70b-versatile`.
 
@@ -665,7 +722,7 @@ Or check **Skip relevance filter** in Retrieve → Search Sources, or pass `--no
 
 ---
 
-## 16. Troubleshooting
+## 17. Troubleshooting
 
 ### "No LLM provider configured" / provider defaults to Ollama when it shouldn't
 
@@ -713,6 +770,12 @@ docker compose ps              # confirm the volume is mounted
 
 If the directory is empty, the UI shows a **First-run setup** screen — that is expected. Type your domain and click **Initialise KB**.
 
+### Docker: `docker compose run --rm cli ...` fails with "no such service" or a Typer error about an unknown command
+
+Two common causes:
+1. **Missing `--profile cli`** — the `cli` service is profile-gated; pass `--profile cli` even when you also name the service explicitly: `docker compose --profile cli run --rm cli status`.
+2. **Repeating `kompyla` in the command** — the `cli` service's entrypoint is already `kompyla`, so `docker compose --profile cli run --rm cli kompyla status` runs `kompyla kompyla status` and fails. Drop the leading `kompyla`.
+
 ### Docker: LLM provider not detected inside the container
 
 Confirm the `.env` file is in the same directory as `docker-compose.yml` and keys are set:
@@ -723,7 +786,7 @@ docker compose exec kompyla-ui env | grep -E "GROQ|ANTHROPIC|OPENAI|GEMINI|KOMPY
 
 ### YouTube transcript fetch fails
 
-Transcripts must be enabled on the video. If disabled, the UI shows a warning. Try a different video, or use a different language code with `--lang`.
+Transcripts must be enabled on the video. If disabled, the UI shows a warning. Try a different video, or use a different language code (`youtube_languages` in `config.yaml`).
 
 ### PDF export: "PDFExportNotAvailable"
 
@@ -759,81 +822,4 @@ Usually means thin or off-topic source material. Try:
 
 ---
 
-## 17. For developers — extending the UI
-
-The Streamlit UI is split into a thin entry point and a views package:
-
-```
-kompyla/ui/
-├── app.py               Infrastructure: KB loading, LLM sidebar, first-run setup, router
-└── views/
-    ├── __init__.py      Re-exports all view functions
-    ├── browse.py        Browse wiki
-    ├── search.py        Full-text search
-    ├── ask.py           NL Q&A
-    ├── retrieve.py      Fetch URL + Search Sources
-    ├── compile.py       LLM compile pipeline
-    ├── maintain.py      Lint / Gaps / Feedback / Schedule
-    ├── export.py        Page export / Slides / Charts
-    ├── stats.py         Stats dashboard
-    └── advanced.py      Synth Q&A + Crossref
-```
-
-### Adding a new view
-
-1. Create `kompyla/ui/views/<name>.py`:
-
-```python
-from __future__ import annotations
-import streamlit as st
-from kompyla.storage.index import MetaIndex
-from kompyla.storage.layout import KBLayout
-
-def my_view(layout: KBLayout, index: MetaIndex) -> None:
-    st.header("My View")
-    # ... Streamlit widgets
-```
-
-2. Export from `kompyla/ui/views/__init__.py`:
-
-```python
-from .my_view import my_view
-__all__ = [..., "my_view"]
-```
-
-3. Add to the sidebar router in `kompyla/ui/app.py`:
-
-```python
-page = st.sidebar.radio("View", [..., "My View"])
-# ...
-elif page == "My View":
-    my_view(layout, index)
-```
-
-If the view also needs `schema` or `cfg`, add them as parameters — follow the pattern of `ask`, `retrieve`, `compile`, `maintain`, or `advanced`.
-
-### Lazy imports
-
-Heavy dependencies (compiler, evolver, presenter, retriever) should be imported **inside** the function or button callback, not at the module top level. This keeps startup fast and avoids loading unused packages. See `compile.py` or `maintain.py` for examples.
-
-### MetaIndex API
-
-All KB metadata is stored in SQLite via `MetaIndex`. Key points:
-- Paths are stored **relative** to the KB root — the DB is portable and survives directory moves
-- Constructor requires the KB root: `MetaIndex(layout.meta_db, layout.root)`
-- Read methods (`all_pages()`, `all_raw_docs()`, `pending_raw_docs()`) return `list[dict]` with **absolute** paths rejoined — callers get full paths without needing to know the storage format
-
-### Linting and type-checking
-
-`ruff` and `mypy` ship in the `dev` extra (`pip install -e ".[dev]"`), configured in `pyproject.toml` and `mypy.ini` respectively.
-
-```bash
-ruff check kompyla/                    # lint (E,F,W,I,N,UP,B,S,C4,SIM,PERF)
-ruff check --fix kompyla/              # lint and auto-fix what it safely can
-ruff format kompyla/                   # apply formatting (double quotes, LF, 88 cols)
-mypy --config-file mypy.ini kompyla/   # type-check
-```
-
-Config notes:
-- **ruff** — `line-length = 88`, `target-version = "py311"`, `E501` (line length) ignored. Per-file ignores exempt `S101/S105/S106` in tests and `B008/S603` in `cli.py` (Typer's `Option(...)` default pattern and the vetted `streamlit` subprocess call). Imports are isort-sorted with `kompyla` as first-party.
-- **mypy** — strict-ish: `disallow_untyped_defs`, `warn_return_any`, `warn_unused_ignores`, `strict_equality`, `no_implicit_optional`, `check_untyped_defs`, `warn_unreachable`. `python_version = 3.12` is pinned one above the project floor (`requires-python >=3.11`) only so mypy's parser accepts PEP 695 syntax in transitive numpy stubs — ruff's `py311` target is what actually gates kompyla's own syntax.
+For architecture internals, extending the Streamlit UI, or contributing a new LLM provider or source connector, see **README.md**'s Architecture and Contributing sections.

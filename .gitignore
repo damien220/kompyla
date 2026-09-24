@@ -24,3 +24,5 @@ docs/howto.md
 docs/kompyla_lifecycle.mermaid
 komyla_cli/*
 knownissues.md
+qa_kb/
+GTM_GUIDE.md
